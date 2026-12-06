@@ -12,6 +12,7 @@
         ],
         "firmware_crc16": 41367
       }
-    }
+    },
+    "dfu_version": 0.5
   }
 }

@@ -1,149 +1,114 @@
-# AGENTS.md — Instructions for AI Agents
+# CanMesh agent setup
 
-This file tells an AI agent (Hermes, Claude, Codex, or similar) how to flash and configure a Seeed SenseCAP Solar Node P1 for 915 MHz LoRa Reticulum networking in Canada.
+Follow https://canmesh.ca/agent for the browser steps; do not reproduce the flash procedure here. This host walkthrough follows its order: host checks, install, udev, flash, USB check, authorization, config, start, verification, report. Stop on a failed command or failed human step; do not claim hardware success without evidence.
 
-## Prerequisites
+## 1. Check the host
 
-- Linux host (Arch, Ubuntu, Debian, or similar)
-- SenseCAP Solar Node P1 connected via USB-C data cable
-- Chrome or Edge browser installed (for WebSerial/WebUSB)
-- `python3` and `pip` available
-- `sudo` access (for udev rule creation)
-
-## Step 1: Flash the board with Hopspot firmware
-
-The board must be flashed via the reticulum.rs browser flasher. This requires a human to open the browser and click through the flasher — the agent cannot do this step.
-
-**Tell the user:**
-
-> Open https://reticulum.rs/flash/seeed-sensecap-solar-node-p1 in Chrome or Edge. Double-tap the reset button on the SenseCAP Solar Node P1 to enter bootloader mode (a USB drive called "XIAO-BOOT" will appear). Follow the flasher's instructions — it will detect the board, flash the Hopspot firmware, and the board will reboot automatically.
-
-**Verify the flash succeeded:**
-
-After the user confirms the flash is done, check the USB device:
+Use Linux x86_64 or aarch64, a SenseCAP Solar Node P1 or P1-Pro, a USB-C data cable, desktop Chrome or Edge, `git`, `curl`, `tar`, `sha256sum`, `awk`, and sudo access. Report the distro, architecture and browser availability. This walkthrough is Linux-specific; the daemon also has macOS releases. Check for an existing binary without assuming `~/.local/bin` is on PATH:
 
 ```bash
-for d in /sys/bus/usb/devices/*/; do
-  v=$(cat "$d/idVendor" 2>/dev/null)
-  p=$(cat "$d/idProduct" 2>/dev/null)
-  prod=$(cat "$d/product" 2>/dev/null)
-  if [ "$v" = "1209" ]; then
-    echo "Board detected: VID=$v PID=$p Product=$prod"
+uname -sm
+if [ -x "$HOME/.local/bin/prnsd" ]; then ~/.local/bin/prnsd --version; else echo 'Not installed'; fi
+```
+
+Clone into the current directory (if an existing clone is intended, enter it instead):
+
+```bash
+git clone https://github.com/cortexuvula/canmesh.git && cd canmesh
+```
+
+## 2. Install the daemon
+
+`setup.sh` installs the pinned v0.3.8 archive, but also gates on udev, USB and authorization and can start the daemon, so do not run the full script yet. Install separately now, using the same pinned hashes. Skip the download only if the check above showed version 0.3.8. Stop on any error.
+
+```bash
+(
+  set -eu
+  case "$(uname -m)" in
+    x86_64) target=x86_64-unknown-linux-gnu; expected=c9d1245123d107c6c5022a3a9612f6c67e3a3e11ae4f6e2a4dd2c7e2618d1633 ;;
+    aarch64|arm64) target=aarch64-unknown-linux-gnu; expected=f34e3a2086dc115d42ba43c5383685da5c271fc393502f614be332689a5cfd21 ;;
+    *) echo 'Unsupported architecture' >&2; exit 1 ;;
+  esac
+  archive="prnsd-0.3.8-${target}.tar.gz"
+  release=https://github.com/KenAKAFrosty/Prns/releases/download/v0.3.8
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  curl -fsSL --proto '=https' "$release/SHA256SUMS.txt" -o "$work/SHA256SUMS.txt"
+  curl -fsSL --proto '=https' "$release/$archive" -o "$work/$archive"
+  awk -v file="$archive" -v hash="$expected" '$1 == hash && ($2 == file || $2 == "*" file) { found++ } END { exit found != 1 }' "$work/SHA256SUMS.txt"
+  printf '%s  %s\n' "$expected" "$work/$archive" | sha256sum -c -
+  tar xzf "$work/$archive" -C "$work"
+  mkdir -p "$HOME/.local/bin"
+  install "$work/prnsd-0.3.8-${target}/prnsd" "$HOME/.local/bin/prnsd"
+)
+~/.local/bin/prnsd --version
+```
+
+## 3. Install the Linux udev rule
+
+Check `/etc/udev/rules.d/99-hopspot.rules` first. If it lacks the exact rule below, have the user approve and run the command. It overwrites that rule file, so inspect and preserve any existing content before proceeding. The script only prints this command and exits when the rule is missing; it does not install or reload the rule itself. `uaccess` depends on the active local session; headless hosts may need additional permissions.
+
+```bash
+ echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/99-hopspot.rules && sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+## 4. Flash
+
+Hand the browser step to the human via https://canmesh.ca/agent and wait. The flash report alone does not establish that the application booted.
+
+## 5. Confirm USB enumeration
+
+Check both VID and PID; if absent, ask the user to replug the data cable and check again. Stop if still absent.
+
+```bash
+found=0
+for d in /sys/bus/usb/devices/*; do
+  [ -r "$d/idVendor" ] && [ -r "$d/idProduct" ] || continue
+  if [ "$(cat "$d/idVendor")" = 1209 ] && [ "$(cat "$d/idProduct")" = 0001 ]; then
+    echo 'Board detected: 1209:0001'
+    [ ! -r "$d/product" ] || cat "$d/product"
+    found=1
   fi
 done
+[ "$found" = 1 ] || { echo 'Board 1209:0001 not detected' >&2; false; }
 ```
 
-The board should show as **VID=1209 PID=0001 Product="Personal Hopspot (SenseCAP Solar Node)"**.
+## 6. Controller identity and authorization
 
-If the board does NOT appear (it may need a physical replug), tell the user:
-
-> Unplug the USB cable, wait 5 seconds, plug it back in.
-
-## Step 2: Authorize the controller
-
-The board refuses to be managed until one controller identity is granted admin access over USB.
-Generate the identity on the host — the private half never leaves it:
+Create the config directory first. Reuse an existing controller identity; do not overwrite it. Generate one only when the file is absent, then display its **public** key (`-x`; never use private export `-X`):
 
 ```bash
-prnsd id -g ~/.reticulum/hopspot-controller      # create; prints the identity hash
-prnsd id -i ~/.reticulum/hopspot-controller -x   # print the public key
+mkdir -p ~/.reticulum
+if [ ! -e ~/.reticulum/hopspot-controller ]; then ~/.local/bin/prnsd id -g ~/.reticulum/hopspot-controller; fi
+~/.local/bin/prnsd id -i ~/.reticulum/hopspot-controller -x
 ```
 
-**Tell the user:**
+Have the human authorize that public key over USB as described at https://canmesh.ca/agent; wait for explicit confirmation. Keep the private identity file secret. **The named controller identity file is not auto-discovered by the setup script or configured as the daemon's identity.** Authorization alone does not prove the daemon uses this identity; the required controller integration and handshake must be independently verified. Do not assert they are connected merely because the grant was entered.
 
-> Paste that public key into "Controller public key" at https://reticulum.rs/flash/seeed-sensecap-solar-node-p1/ and click "Authorize controller over USB" in Chrome or Edge. Close anything else using the board's USB port first.
+## 7–8. Merge configuration and start
 
-If the grant is skipped, `prnsd` logs `did not answer the handshake` and the interface never comes up.
-
-
-## Step 3: Run the setup script
+From the clone, after udev, USB detection and authorization, run:
 
 ```bash
-cd ~/Development/canmesh
-chmod +x setup.sh
-./setup.sh
+bash ./setup.sh
 ```
 
-This script:
-1. Downloads and installs `prnsd` (Prns Reticulum daemon) to `~/.local/bin/`
-2. Creates a udev rule for the Hopspot board's USB device (VID 1209:0001)
-3. Reloads udev rules
-4. Adds the PrnsUsbAuto interface to `~/.reticulum/config`
-5. Starts `prnsd` in the background
+The script checks the pinned installation, checks the exact udev rule and USB VID/PID, creates a config if absent, backs it up before inserting a `PrnsUsbAuto` stanza under `[interfaces]` if one is not already present, asks for authorization confirmation, then stops any existing daemon and starts it with `~/.local/bin/prnsd start --detach`. It does not validate the controller grant or configure the controller identity file. Review an existing config before running; do not add duplicate `PrnsUsbAuto` stanzas or radio parameters to that stanza. If the script exits for a missing prerequisite, fix it and rerun; do not confirm authorization unless it occurred.
 
-**If the udev rule requires sudo**, the script will print the exact command for the user to run:
-
-```
-echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", MODE="0666"' | sudo tee /etc/udev/rules.d/99-hopspot.rules && sudo udevadm control --reload-rules && sudo udevadm trigger
-```
-
-## Step 4: Verify the board is communicating
+## 9. Verify and inspect radio
 
 ```bash
 ~/.local/bin/prnsd status
-```
-
-Expected output:
-```
- Hopspot-LoRa
-    Status    : Up
-    Mode      : Point-to-Point
-    Traffic   : ↑XXX B    ↓XXX B
-```
-
-If the interface shows **Down** with zero traffic, the udev rule was not applied (USB permission denied). Tell the user to run the sudo command above, then restart prnsd:
-
-```bash
-pkill -f "prnsd run"
-~/.local/bin/prnsd run &
-```
-
-## Step 5: Confirm 915 MHz
-
-The Hopspot firmware auto-configures the SX1262 radio to 915 MHz based on the module's frequency range (779–928 MHz). No manual configuration is needed. The interface showing "Up" with traffic confirms the radio is active.
-
-If there are other Reticulum LoRa nodes in range at 915 MHz, they will appear in the path table:
-
-```bash
 ~/.local/bin/prnsd path --table
+~/.local/bin/prnsd logs
 ```
 
-## Troubleshooting
+Record the actual interface state and byte counters and whether the path command succeeded. **A healthy interface cannot yet be defined from Up/Down or traffic counters alone:** solo-node status semantics and working radio traffic need hardware confirmation. An empty path table can simply mean no observed peers; neither status nor counters prove the radio settings.
 
-### Board not detected on USB
+The intended CanMesh profile is 915 MHz, 125 kHz, SF8, CR 4/5, 17 dBm. These host commands do not provide a documented readback of all five parameters; the board owns its radio configuration and `PrnsUsbAuto` does not set them. Treat the profile as unverified on the device, not as a confirmed default. Consult the [v0.3.8 firmware source](https://github.com/KenAKAFrosty/Prns/tree/v0.3.8/personal-hopspot) and obtain a supported board-side readback or hardware measurement before claiming it is active.
 
-- The board may be in bootloader mode (XIAO-BOOT, PID 0059). Double-tap reset to toggle.
-- Try a different USB cable — some cables are charge-only and don't carry data.
-- Try a different USB port.
+If logs report `did not answer the handshake`, stop and investigate board enumeration, USB access, other processes holding the device, and controller authorization/integration. Do not attribute that error to a GitHub UF2 merely because it came from GitHub. If permission fails, inspect the rule and session access and replug; do not assume every Down state is a permission problem.
 
-### prnsd: "permission denied (errno 13)"
+## 10. Report
 
-The udev rule was not applied. Run:
-```bash
-echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", MODE="0666"' | sudo tee /etc/udev/rules.d/99-hopspot.rules
-sudo udevadm control --reload-rules && sudo udevadm trigger
-```
-Then unplug and replug the board, and restart prnsd.
-
-### prnsd: "did not answer the handshake"
-
-The board may be running the wrong firmware (e.g., a GitHub-released UF2 instead of the reticulum.rs flasher build). Re-flash from https://reticulum.rs/flash/seeed-sensecap-solar-node-p1.
-
-Also ensure no other process is holding the USB device:
-```bash
-pkill -f "prnsd run"
-# Wait 2 seconds, then restart
-~/.local/bin/prnsd run &
-```
-
-### Interface shows "Down" with traffic
-
-This is normal when no other Reticulum LoRa nodes are in range. The radio is active and announcing on 915 MHz, but there is no link partner to communicate with. The interface will show "Up" once another node comes within range.
-
-## What NOT to do
-
-- **Do NOT flash microReticulum/RNode firmware** on the SenseCAP Solar Node P1. It has a USB CDC bug (missing `USE_TINYUSB` in the board's `variant.h`) that prevents serial communication. Use Hopspot/Prns firmware instead.
-- **Do NOT flash the RAK4631 firmware variant** on the P1. It starts at flash address 0x26000, which corrupts the S140 7.3.0 softdevice (0x1000–0x27000). Use the board-specific firmware from reticulum.rs.
-- **Do NOT set radio frequency parameters on PrnsUsbAuto.** The `--frequency`, `--bandwidth`, `--spreading-factor`, `--coding-rate`, and `--txpower` flags do not apply to `PrnsUsbAuto` — the board auto-configures. Use `RNodeInterface` if you need to set these manually (for a different board like the Heltec T114).
-- **Do NOT create multiple PrnsUsbAuto interface stanzas.** It is a singleton — one config entry auto-discovers all connected Hopspot boards.
-- **Do NOT skip the controller authorization.** Flashing alone does not grant management access; without the grant in Step 2 the daemon cannot reach the board.
+Report distro and architecture, installed version, udev rule, observed USB VID/PID, controller identity hash (not private key), authorization confirmation, interface state and counters, path command result, and every unverified item, including controller integration and radio parameters. Stop and ask for help if the board is absent, flashing fails, permissions remain denied, or the handshake fails.

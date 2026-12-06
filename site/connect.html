@@ -6,9 +6,10 @@
   <meta name="description" content="Connect to the CanMesh Reticulum network.">
   <title>Connect — CanMesh</title>
   <link rel="stylesheet" href="/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header>
     <h1>CanMesh</h1>
     <p class="tagline">Reticulum LoRa mesh networking for Canada — 915 MHz</p>
@@ -18,28 +19,25 @@
     <a href="/">Home</a>
     <a href="/flash">Flash a board</a>
     <a href="/agent">Set up with an agent</a>
-    <a href="/connect">Connect</a>
+    <a href="/connect" aria-current="page">Connect</a>
     <a href="/docs">Docs</a>
+    <a href="/notices">Notices</a>
     <a href="https://github.com/cortexuvula/canmesh" target="_blank">GitHub ↗</a>
   </nav>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <section>
       <h2>Connect to CanMesh</h2>
-      <p>Three ways in, all landing on the same network.</p>
+      <p>Connect over LoRa or try an external test peer over TCP or I2P. A public CanMesh backbone is planned.</p>
     </section>
 
     <section>
       <h3>LoRa (915 MHz)</h3>
       <p>
-        If you have a SenseCAP Solar Node P1 flashed with Hopspot firmware, it
-        connects to the mesh automatically at 915 MHz. Other LoRa nodes within
-        range will discover each other through Reticulum announces.
+        Follow the <a href="/agent">setup sequence</a> for a SenseCAP Solar Node P1 with Hopspot firmware. Other compatible LoRa nodes within range can discover each other through Reticulum announces.
       </p>
       <p>
-        Every radio must match the <a href="/">915 MHz profile</a> exactly.
-        No other configuration needed — the Hopspot firmware auto-configures
-        the radio.
+        Use the <a href="/#radio">915 MHz profile</a> and verify the radio settings; flashing alone does not confirm them.
       </p>
     </section>
 
@@ -47,22 +45,20 @@
       <h3>TCP (over the internet)</h3>
       <p>
         A public CanMesh backbone is planned for <code>canmesh.ca:4242</code>.
-        Until it's live, you can connect to the
-        <a href="https://rns.scotmesh.net/" target="_blank">ScotMesh backbone</a>
-        for testing:
+        An external ScotMesh test peer is <code>rns.scotmesh.net:4242</code>; availability is not guaranteed:
       </p>
       <pre>[[ScotMesh Backbone]]
   type = TCPClientInterface
   enabled = yes
   target_host = rns.scotmesh.net
   target_port = 4242</pre>
-      <p>Add this to the <code>[interfaces]</code> section of <code>~/.reticulum/config</code>, then restart Reticulum.</p>
+      <p>Add this to the <code>[interfaces]</code> section of <code>~/.reticulum/config</code>, then restart <code>prnsd</code>.</p>
     </section>
 
     <section>
       <h3>I2P (behind CGNAT or firewall)</h3>
       <p>
-        If you're behind CGNAT or a firewall you don't control, use I2P instead:
+        If you're behind CGNAT or a firewall you don't control, you can try this external ScotMesh I2P peer; availability is not guaranteed:
       </p>
       <pre>[[ScotMesh I2P]]
   type = I2PInterface
@@ -88,11 +84,7 @@
 
     <section>
       <h2>After connecting</h2>
-      <p>Check your interface is up:</p>
-      <pre>rnstatus</pre>
-      <p>See discovered paths:</p>
-      <pre>rnpath --table</pre>
-      <p>Or with <code>prnsd</code>:</p>
+      <p>Check the interface and discovered paths with <code>prnsd</code>:</p>
       <pre>~/.local/bin/prnsd status
 ~/.local/bin/prnsd path --table</pre>
     </section>

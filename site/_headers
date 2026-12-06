@@ -1,0 +1,11 @@
+/*
+  ! Access-Control-Allow-Origin
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: serial=(self), usb=(self)
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'sha256-KjPb1FyP4EV5xHYB6EYsbzTJ2gNYjvGJFqbVi2FtKEA=' 'sha256-qjt/r9SQYrU6u68Y/zkriJ7+RiDxb2J+AGc9qd3CldI='; style-src 'self' 'sha256-OxC7J3qhh+vEmZ/V1PAB5Cj3yxWXaKR9xlsjY+mNKpM=' 'sha256-wGmC1fmKbDWFvWOr+MTJecoHE8Oa022qcTZ9+2qdw1k='; style-src-attr 'unsafe-hashes' 'sha256-UT+2ksxJ+bt5kKGiYxtwghpg5bjtyI9U6DLHS/B5yzk=' 'sha256-5ysZtup1ih55oXnnYoHzgwwkCieNYompNnVZxk4RcuE=' 'sha256-0EZqoz+oBhx7gF4nvY2bSqoGyy4zLjNF+SDQXGp/ZrY=' 'sha256-d61yQmYOmuVYjCVCV285yDsG9d/iKqH3pbnZ4dC5i00='; img-src 'self' data:; connect-src 'self'
+
+/firmware/*
+  Access-Control-Allow-Origin: *

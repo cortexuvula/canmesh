@@ -6,7 +6,7 @@
   <meta name="description" content="Flash a SenseCAP Solar Node P1 with Hopspot firmware for CanMesh 915 MHz — directly in your browser.">
   <title>Flash a board — CanMesh</title>
   <link rel="stylesheet" href="/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <style>
     /* Flasher-specific styles */
     #flasher { max-width: 640px; margin: 0 auto; }
@@ -40,7 +40,7 @@
       position: relative;
     }
     #progress-bar {
-      background: var(--accent);
+      background: var(--accent-bg);
       height: 100%;
       width: 0%;
       transition: width 0.15s ease;
@@ -58,7 +58,7 @@
     }
     #flash-button {
       display: inline-block;
-      background: var(--accent);
+      background: var(--accent-bg);
       color: #fff;
       padding: 14px 36px;
       border: none;
@@ -77,6 +77,7 @@
       padding: 20px;
       margin: 16px 0;
     }
+    #flash-result.info { display: block; border: 1px solid var(--border); }
     #flash-result.success {
       display: block;
       background: rgba(80, 250, 123, 0.08);
@@ -89,7 +90,7 @@
     }
     .freq-badge {
       display: inline-block;
-      background: var(--accent);
+      background: var(--accent-bg);
       color: #fff;
       padding: 4px 12px;
       border-radius: 20px;
@@ -115,6 +116,7 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header>
     <h1>CanMesh</h1>
     <p class="tagline">Reticulum LoRa mesh networking for Canada — 915 MHz</p>
@@ -122,14 +124,15 @@
 
   <nav>
     <a href="/">Home</a>
-    <a href="/flash">Flash a board</a>
+    <a href="/flash" aria-current="page">Flash a board</a>
     <a href="/agent">Set up with an agent</a>
     <a href="/connect">Connect</a>
     <a href="/docs">Docs</a>
+    <a href="/notices">Notices</a>
     <a href="https://github.com/cortexuvula/canmesh" target="_blank">GitHub ↗</a>
   </nav>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <section>
       <h2>Flash a SenseCAP Solar Node P1</h2>
       <p>
@@ -148,41 +151,41 @@
     <section id="flasher">
       <h2>Flash the board</h2>
       <p id="flasher-instructions">
-        Connect the SenseCAP Solar Node P1 via USB-C. If it's already running Hopspot
-        firmware, the flasher will reset it into bootloader mode automatically. If it's
-        a fresh board, double-tap the <strong>RST</strong> button (not PWR) to enter
-        bootloader mode, then click Flash.
+        Connect the P1 via USB-C and double-tap <strong>RST</strong> (not PWR) to enter
+        XIAO-BOOT mode, then click Flash. Hopspot uses a WebUSB vendor interface, not
+        CDC serial; the browser cannot reset it using a 1200-baud serial touch.
       </p>
       <div style="margin: 20px 0;">
-        <button id="flash-button" onclick="startFlash()">⚡ Flash</button>
+        <button id="flash-button">⚡ Flash</button>
+        <button id="cancel-button" disabled>Cancel</button>
+        <button id="verify-button" hidden>Verify Hopspot USB device</button>
       </div>
 
       <div id="progress-container" style="display:none;">
-        <div id="progress-bar"></div>
+        <div id="progress-bar" role="progressbar" aria-label="Flash progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
         <span id="progress-text">0%</span>
       </div>
 
-      <div id="status-log"></div>
+      <div id="status-log" role="log" aria-live="polite"></div>
 
-      <div id="flash-result"></div>
+      <div id="flash-result" role="status" aria-live="polite"></div>
     </section>
 
     <section id="how-it-works">
       <h2>What happens when you click Flash</h2>
       <ol>
-        <li><strong>Detect</strong> — the browser opens a serial port picker. Select the
-          SenseCAP board (shown as "XIAO-BOOT" in bootloader mode or "Personal Hopspot"
-          in app mode).</li>
-        <li><strong>Enter bootloader</strong> — if the board is running Hopspot firmware
-          (VID 1209), the flasher opens the port at 1200 baud and closes it, triggering
-          a reset into the Adafruit nRF52 bootloader (VID 2886).</li>
+        <li><strong>Enter bootloader</strong> — double-tap RST and select XIAO-BOOT
+          (2886:0059) in the serial picker.</li>
         <li><strong>Flash via DFU</strong> — the firmware binary (485 KB) is sent to the
           board over serial using the Nordic DFU protocol: an init packet with the
           firmware checksum, then the firmware data in 512-byte chunks.</li>
-        <li><strong>Reboot</strong> — the board reboots into Hopspot firmware. The SX1262
-          radio auto-configures to <strong>915 MHz</strong> (SF8, 125 kHz bandwidth,
-          17 dBm TX power) for the North American ISM band.</li>
+        <li><strong>Verify reboot</strong> — select the re-enumerated 1209:0001 Hopspot USB
+          device when prompted. Expected radio defaults are 915 MHz, SF8, 125 kHz,
+          CR 4/5, 17 dBm; these are not read back by this page. Verify on the host.</li>
       </ol>
+      <p>Fallback: download the <a href="/firmware/prns-hopspot-0.3.8-seeed-sensecap-solar-node-p1-sensecap-solar-node-s140-7.3.0.uf2">UF2 firmware</a>
+        and drag it onto the XIAO-BOOT drive after double-tapping RST. SHA-256:
+        <code>47b7b859e6d1e3a8215a805d074b64617ee3f1986587375164930eb718ff690b</code>.</p>
     </section>
 
     <section id="after-flash">
@@ -201,8 +204,12 @@
 cd canmesh
 ./setup.sh</pre>
       <p>
-        The script installs <code>prnsd</code>, creates a udev rule for USB access, and adds
-        a <code>PrnsUsbAuto</code> interface to your Reticulum config.
+        The script checks for the udev rule and the board first, installs <code>prnsd</code>,
+        backs up and merges a <code>PrnsUsbAuto</code> interface into your Reticulum config, then
+        stops for one human step: it generates a controller identity, prints the public key, and
+        waits for you to authorize that key on the board over USB. It exits without starting the
+        daemon if you have not confirmed. It prints the udev rule but does not install it — add it
+        yourself if it is missing.
       </p>
     </section>
 
@@ -215,8 +222,8 @@ cd canmesh
       <h3>Board doesn't reappear after flashing</h3>
       <p>Unplug and replug the USB cable. The board should boot into Hopspot mode and appear as "Personal Hopspot".</p>
       <h3>"Permission denied" with prnsd</h3>
-      <p>Create a udev rule for USB access:</p>
-      <pre>echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", MODE="0666"' | sudo tee /etc/udev/rules.d/99-hopspot.rules
+      <p>Add the same udev rule the setup script prints, then reload it:</p>
+      <pre tabindex="0">echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/99-hopspot.rules
 sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
       <p class="note">Then unplug and replug the board, and restart prnsd.</p>
       <h3>Do NOT flash microReticulum/RNode firmware</h3>
@@ -252,6 +259,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
         (<code>application.bin</code> + <code>application.dat</code>) was generated from the
         release UF2 using the same CRC-16 init packet format as
         <a href="https://github.com/adafruit/Adafruit_nRF52_nrfutil" target="_blank">adafruit-nrfutil</a>.
+        Full licence texts for both are on the <a href="/notices">notices page</a>.
       </p>
     </section>
   </main>
@@ -272,12 +280,12 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
    *
    * The board (SenseCAP Solar Node P1 / XIAO nRF52840) uses the Adafruit nRF52
    * bootloader, which supports DFU serial protocol at 115200 baud after a
-   * 1200-baud touch reset.
+   * a manual double-tap of RST.
    */
 
   // ─── Board constants ──────────────────────────────────────────────────
   const VENDOR_BOOTLOADER = 0x2886;  // Seeed XIAO-BOOT (nRF52 bootloader)
-  const VENDOR_APP_MODE   = 0x1209; // Personal Hopspot (Prns app running)
+  const PRODUCT_BOOTLOADER = 0x0059;
   const FIRMWARE_URL     = '/firmware/application.bin';
   const INIT_PACKET_URL  = '/firmware/application.dat';
 
@@ -285,7 +293,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
   function checkBrowserSupport() {
     const el = document.getElementById('browser-support');
     const supported = 'serial' in navigator;
-    const isChrome = /Chrome/.test(navigator.userAgent);
+    const isChrome = /Chrome\//.test(navigator.userAgent) && !/Edg\/|OPR\/|Brave\//.test(navigator.userAgent) && !navigator.brave;
     const isEdge = /Edg/.test(navigator.userAgent);
 
     if (supported) {
@@ -299,9 +307,9 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
   }
 
   // ─── DFU protocol constants ──────────────────────────────────────────
-  const DFU_TOUCH_BAUD           = 1200;
+
   const SERIAL_PORT_OPEN_WAIT    = 100;   // ms
-  const TOUCH_RESET_WAIT         = 2000;  // ms — wait for device to re-enumerate
+
   const FLASH_BAUD               = 115200;
 
   const HEX_TYPE_APPLICATION     = 4;
@@ -421,12 +429,86 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
       return [0xc0, ...slipEncodeEscChars(data), 0xc0];
     }
 
+    startReader(signal) {
+      const port = this.serialPort;
+      this.reader = port.readable.getReader();
+      this.frames = [];
+      this.frame = [];
+      this.escaped = false;
+      this.readError = null;
+      this.pump = (async () => {
+        try {
+          while (true) {
+            const {value, done} = await this.reader.read();
+            if (done) throw new Error('Serial disconnected');
+            for (const byte of value) {
+              if (byte === 0xc0) {
+                if (this.frame.length) this.frames.push(this.frame);
+                this.frame = []; this.escaped = false;
+              } else if (this.escaped) {
+                if (byte !== 0xdc && byte !== 0xdd) throw new Error('Invalid SLIP escape');
+                this.frame.push(byte === 0xdc ? 0xc0 : 0xdb); this.escaped = false;
+              } else if (byte === 0xdb) this.escaped = true;
+              else this.frame.push(byte);
+            }
+            if (this.wake) this.wake();
+          }
+        } catch (e) { this.readError = e; if (this.wake) this.wake(); }
+      })();
+      this.signal = signal;
+    }
+
+    async nextFrame(ms) {
+      const deadline = Date.now() + ms;
+      while (!this.frames.length) {
+        if (this.signal.aborted) throw new Error(this.signal.reason || 'Cancelled');
+        if (this.readError) throw this.readError;
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) return null;
+        await new Promise(resolve => {
+          const finish = () => { clearTimeout(timer); this.signal.removeEventListener('abort', finish); this.wake = null; resolve(); };
+          const timer = setTimeout(finish, remaining);
+          this.wake = finish;
+          this.signal.addEventListener('abort', finish, {once:true});
+        });
+      }
+      return this.frames.shift();
+    }
+
     async sendPacket(data) {
-      const writer = this.serialPort.writable.getWriter();
-      try {
-        await writer.write(new Uint8Array(data));
-      } finally {
-        writer.releaseLock();
+      // Decode the outgoing header's sequence, not the most recently built packet:
+      // firmware packets are built ahead of time and sequence wraps every eight.
+      let first = data[1] === 0xdb ? (data[2] === 0xdc ? 0xc0 : 0xdb) : data[1];
+      const expected = ((first & 7) + 1) % 8;
+      for (let attempt = 0; attempt <= 3; attempt++) {
+        if (this.signal.aborted) throw new Error(this.signal.reason || 'Cancelled');
+        const writer = this.serialPort.writable.getWriter();
+        try { await writer.write(new Uint8Array(data)); } finally { writer.releaseLock(); }
+        const deadline = Date.now() + 1000;
+        while (Date.now() < deadline) {
+          const frame = await this.nextFrame(deadline - Date.now());
+          if (!frame) break;
+          if (frame.length < 4 || ((frame[0] + frame[1] + frame[2] + frame[3]) & 255) !== 0)
+            throw new Error('Invalid HCI ACK header');
+          const len = (frame[1] >> 4) | (frame[2] << 4);
+          const hasCrc = (frame[0] & 0x40) !== 0;
+          if (frame.length !== 4 + len + (hasCrc ? 2 : 0)) throw new Error('Invalid HCI ACK length');
+          if (hasCrc && calcCrc16(new Uint8Array(frame.slice(0, -2))) !== (frame[frame.length-2] | frame[frame.length-1] << 8))
+            throw new Error('Invalid HCI ACK CRC');
+          const ack = (frame[0] >> 3) & 7;
+          if (ack !== expected) throw new Error(`NAK: expected ACK ${expected}, received ${ack}`);
+          return;
+        }
+        if (attempt < 3) log(`ACK timeout; retry ${attempt + 1}/3`, 'warn');
+      }
+      throw new Error('ACK timeout after three retries');
+    }
+
+    async stopReader() {
+      if (this.reader) {
+        try { await this.reader.cancel(); } catch (_) {}
+        await this.pump;
+        this.reader.releaseLock();
       }
     }
 
@@ -493,7 +575,6 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
 
       for (let i = 0; i < packets.length; i++) {
         await this.sendPacket(packets[i]);
-        await sleep(FLASH_PAGE_WRITE_TIME * 1000); // let device write to flash
 
         packetsSent++;
         if (progressCallback) {
@@ -502,6 +583,9 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
         }
       }
 
+      // Observe the application USB connection only after the transfer, as the
+      // STOP packet can cause an immediate reboot.
+      observeUsb = true;
       // Send the DFU Stop packet to signal completion.
       await this.sendPacket(this.createHciPacketFromFrame([
         ...int32ToBytes(DFU_STOP_DATA_PACKET),
@@ -511,11 +595,12 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
     /**
      * Flash firmware directly from .bin + .dat (no zip file needed).
      */
-    async flashDirect(firmwareBin, initPacketDat, progressCallback) {
+    async flashDirect(firmwareBin, initPacketDat, progressCallback, signal) {
       const appSize = firmwareBin.length;
 
       log('Opening serial port at 115200 baud…', 'info');
       await this.serialPort.open({ baudRate: FLASH_BAUD });
+      this.startReader(signal);
       await sleep(SERIAL_PORT_OPEN_WAIT);
 
       log('Sending DFU Start packet…', 'info');
@@ -548,13 +633,15 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
     const text = document.getElementById('progress-text');
     container.style.display = 'block';
     bar.style.width = percent + '%';
+    bar.setAttribute('aria-valuenow', String(percent));
     text.textContent = percent + '%';
   }
 
   function showResult(message, type) {
     const el = document.getElementById('flash-result');
     el.className = type;
-    el.innerHTML = message;
+    el.style.display = '';
+    el.textContent = message;
   }
 
   function setButtonEnabled(enabled) {
@@ -564,163 +651,115 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
   }
 
   // ─── Main flash flow ─────────────────────────────────────────────────
+  let activeController = null;
+  let awaitingVerification = false;
+  let usbConnections = [];
+  let observeUsb = false;
+  if (navigator.usb) navigator.usb.addEventListener('connect', event => {
+    if (observeUsb && event.device.vendorId === 0x1209 && event.device.productId === 0x0001)
+      usbConnections.push(event.device);
+  });
+  const BIN_SHA = '5aa3c6015fc82cfbd6d80cb8ed4d6291537c7defb3cbd1bc48ac2895df58c633';
+  const DAT_SHA = '2f44f08909fb7e2a54fcd1b1dc559d6522bcc01be550837fa068ef06863d3f19';
+
+  async function sha256(bytes) {
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function validateInit(bin, dat) {
+    if (dat.length !== 14) throw new Error('Init packet length mismatch: expected 14 bytes');
+    const view = new DataView(dat.buffer, dat.byteOffset, dat.byteLength);
+    const init = {deviceType:view.getUint16(0,true), deviceRevision:view.getUint16(2,true),
+      appVersion:view.getUint32(4,true), sdReqLength:view.getUint16(8,true),
+      sdReq:view.getUint16(10,true), crc:view.getUint16(12,true)};
+    if (init.sdReqLength !== 1 || init.sdReq !== 0x0123) throw new Error('Init packet sd_req mismatch (expected 0x0123)');
+    if (calcCrc16(bin) !== init.crc) throw new Error('Firmware CRC mismatch');
+  }
 
   async function startFlash() {
-    const btn = document.getElementById('flash-button');
-    const statusLog = document.getElementById('status-log');
-    const progressContainer = document.getElementById('progress-container');
     const result = document.getElementById('flash-result');
-
-    // Reset UI
-    statusLog.innerHTML = '';
-    progressContainer.style.display = 'none';
+    document.getElementById('status-log').textContent = '';
+    document.getElementById('progress-container').style.display = 'none';
+    document.getElementById('verify-button').hidden = true;
+    awaitingVerification = false;
+    usbConnections = [];
+    observeUsb = false;
     result.className = '';
-    result.style.display = 'none';
     setButtonEnabled(false);
-
+    const controller = new AbortController();
+    activeController = controller;
+    document.getElementById('cancel-button').disabled = false;
+    let port, flasher, opened = false;
+    const disconnected = event => {
+      if (event.target === port && !controller.signal.aborted) controller.abort('Serial disconnected');
+    };
     try {
-      // ── Step 1: Check WebSerial support ──
-      if (!('serial' in navigator)) {
-        throw new Error('WebSerial API not available. Use Chrome or Edge on desktop.');
-      }
+      if (!('serial' in navigator)) throw new Error('WebSerial API not available. Use Chrome or Edge on desktop.');
+      navigator.serial.addEventListener('disconnect', disconnected);
+      log('Select the P1 XIAO-BOOT serial port.', 'info');
+      port = await navigator.serial.requestPort({filters: [{usbVendorId: VENDOR_BOOTLOADER, usbProductId: PRODUCT_BOOTLOADER}]});
+      if (controller.signal.aborted) throw new Error(controller.signal.reason);
+      const info = port.getInfo();
+      if (info.usbVendorId !== VENDOR_BOOTLOADER) throw new Error('Wrong VID: expected 0x2886');
+      if (info.usbProductId !== PRODUCT_BOOTLOADER) throw new Error('Wrong PID: expected 0x0059');
+      log('Bootloader selected (2886:0059).', 'info');
+      const [binResp, datResp] = await Promise.all([
+        fetch(FIRMWARE_URL, {cache:'no-store', signal:controller.signal}),
+        fetch(INIT_PACKET_URL, {cache:'no-store', signal:controller.signal})
+      ]);
+      if (!binResp.ok || !datResp.ok) throw new Error('Firmware download failed');
+      const bin = new Uint8Array(await binResp.arrayBuffer());
+      const dat = new Uint8Array(await datResp.arrayBuffer());
+      // Check structure and CRC separately so each failure is actionable.
+      validateInit(bin, dat);
+      if (await sha256(bin) !== BIN_SHA) throw new Error('application.bin SHA-256 mismatch');
+      if (await sha256(dat) !== DAT_SHA) throw new Error('application.dat SHA-256 mismatch');
+      if (controller.signal.aborted) throw new Error(controller.signal.reason);
+      flasher = new DfuFlasher(port);
+      await flasher.flashDirect(bin, dat, setProgress, controller.signal);
+      if (controller.signal.aborted) throw new Error(controller.signal.reason);
+      setProgress(100);
+      log('Transfer acknowledged. Verify the rebooted USB device before claiming success.', 'info');
+      showResult('Transfer acknowledged. Click Verify Hopspot USB device and select the re-enumerated 1209:0001 device.', 'info');
+      awaitingVerification = true;
+      document.getElementById('verify-button').hidden = false;
+    } catch (error) {
+      const message = controller.signal.aborted ? String(controller.signal.reason || 'Cancelled') : error.message;
+      log('ERROR: ' + message, 'error');
+      showResult('Flash failed: ' + message, 'error');
+    } finally {
+      if (flasher) await flasher.stopReader();
+      if (port) { try { await port.close(); } catch (_) {} }
+      if ('serial' in navigator) navigator.serial.removeEventListener('disconnect', disconnected);
+      activeController = null;
+      document.getElementById('cancel-button').disabled = true;
+      setButtonEnabled(true);
+    }
+  }
 
-      // ── Step 2: Request serial port ──
-      log('Requesting serial port — select your SenseCAP board in the picker…', 'info');
-
-      let port;
-      try {
-        port = await navigator.serial.requestPort({
-          filters: [
-            { usbVendorId: VENDOR_BOOTLOADER }, // 0x2886 — Seeed XIAO-BOOT
-            { usbVendorId: VENDOR_APP_MODE },   // 0x1209 — Personal Hopspot
-          ],
-        });
-      } catch (e) {
-        if (e.name === 'NotFoundError') {
-          throw new Error('No compatible serial port found. Make sure the board is plugged in and you selected it.');
-        }
-        throw new Error('No port selected. Click Flash again to retry.');
-      }
-
-      const portInfo = port.getInfo();
-      const vid = portInfo.usbVendorId;
-      log(`Selected port: VID 0x${vid.toString(16).padStart(4, '0')}`, 'info');
-
-      // ── Step 3: Handle 1200-baud touch if in app mode ──
-      if (vid === VENDOR_APP_MODE) {
-        log('Board is in application mode (Hopspot running). Entering bootloader…', 'info');
-        await enterBootloaderMode(port);
-        log('Board reset into bootloader mode. Please click Flash again to select the XIAO-BOOT port.', 'warn');
-        showResult(
-          '<strong>Board entered bootloader mode.</strong><br>' +
-          'The serial port has changed. Click <strong>Flash</strong> again, ' +
-          'then select the <strong>XIAO-BOOT</strong> port in the picker.',
-          'error'
-        );
-        setButtonEnabled(true);
+  async function verifyHopspot() {
+    if (!awaitingVerification) return;
+    try {
+      if (!navigator.usb) throw new Error('WebUSB unavailable; re-enumeration not verified');
+      const device = await navigator.usb.requestDevice({filters:[{vendorId:0x1209, productId:0x0001}]});
+      if (device.vendorId !== 0x1209 || device.productId !== 0x0001) throw new Error('Wrong Hopspot USB VID/PID');
+      const observed = usbConnections.some(connected => connected === device ||
+        (connected.serialNumber && device.serialNumber && connected.serialNumber === device.serialNumber));
+      if (!observed) {
+        showResult('USB permission granted, but a reconnect has not been observed. Unplug and replug the board, then click Verify again.', 'info');
         return;
       }
-
-      // ── Step 4: Download firmware ──
-      log('Downloading firmware (485 KB)…', 'info');
-      let firmwareBin, initPacketDat;
-      try {
-        const [binResp, datResp] = await Promise.all([
-          fetch(FIRMWARE_URL),
-          fetch(INIT_PACKET_URL),
-        ]);
-        if (!binResp.ok) throw new Error(`HTTP ${binResp.status} for ${FIRMWARE_URL}`);
-        if (!datResp.ok) throw new Error(`HTTP ${datResp.status} for ${INIT_PACKET_URL}`);
-        firmwareBin = new Uint8Array(await binResp.arrayBuffer());
-        initPacketDat = new Uint8Array(await datResp.arrayBuffer());
-      } catch (e) {
-        throw new Error('Failed to download firmware: ' + e.message);
-      }
-
-      log(`Downloaded firmware: ${firmwareBin.length} bytes, init packet: ${initPacketDat.length} bytes`, 'info');
-
-      // Verify CRC16 of firmware matches the init packet's CRC16
-      const fwCrc = calcCrc16(firmwareBin);
-      const datCrc = (initPacketDat[12] | (initPacketDat[13] << 8)) & 0xffff;
-      log(`Firmware CRC16: 0x${fwCrc.toString(16).padStart(4, '0')}, Init packet CRC16: 0x${datCrc.toString(16).padStart(4, '0')}`, 'info');
-      if (fwCrc !== datCrc) {
-        log(`WARNING: CRC mismatch! Firmware CRC16 does not match init packet.`, 'error');
-      }
-
-      // ── Step 5: Flash via DFU ──
-      log('Starting DFU flash at 115200 baud…', 'info');
-      const flasher = new DfuFlasher(port);
-      await flasher.flashDirect(firmwareBin, initPacketDat, (percent) => {
-        setProgress(percent);
-        if (percent % 10 === 0) {
-          log(`Progress: ${percent}%`, 'info');
-        }
-      });
-
-      setProgress(100);
-      log('✓ Flash complete!', 'success');
-
-      // Close the port
-      try {
-        await port.close();
-      } catch (e) {
-        // Port may have already disconnected due to device reboot
-      }
-
-      // ── Step 6: Show success ──
-      log('Board is rebooting into Hopspot firmware…', 'info');
-      log('SX1262 radio auto-configuring to 915 MHz (SF8, 125 kHz, 17 dBm)…', 'info');
-
-      showResult(
-        '<h3 style="color: #50fa7b; margin: 0 0 12px;">✓ Firmware flashed successfully!</h3>' +
-        '<p style="margin: 0 0 10px;">The board is now running <strong>Hopspot (Prns) v0.3.8</strong> ' +
-        'and will boot as a Reticulum LoRa transport node.</p>' +
-        '<p style="margin: 0 0 10px;">The SX1262 radio is auto-configured for <span class="freq-badge">915 MHz</span> ' +
-        'with the following parameters:</p>' +
-        '<table style="margin: 8px 0;"><tbody>' +
-        '<tr><td>Frequency</td><td><strong>915 MHz</strong></td></tr>' +
-        '<tr><td>Bandwidth</td><td>125 kHz</td></tr>' +
-        '<tr><td>Spreading factor</td><td>SF8</td></tr>' +
-        '<tr><td>Coding rate</td><td>4/5</td></tr>' +
-        '<tr><td>TX power</td><td>17 dBm (50 mW)</td></tr>' +
-        '</tbody></table>' +
-        '<p style="margin: 10px 0 0;">Unplug and replug the USB cable if the board doesn\'t appear ' +
-        'as "Personal Hopspot" within 10 seconds. Then set up the host with ' +
-        '<code>./setup.sh</code> from the CanMesh repo.</p>',
-        'success'
-      );
-
-      setButtonEnabled(true);
-
-    } catch (error) {
-      log('ERROR: ' + error.message, 'error');
-      showResult(
-        '<h3 style="color: #ff5555; margin: 0 0 8px;">✗ Flash failed</h3>' +
-        '<p style="margin: 0;">' + error.message + '</p>' +
-        '<p style="margin: 8px 0 0; font-size: 0.9em; color: var(--muted);">' +
-        'Unplug the board, wait 5 seconds, plug it back in, double-tap RST to ' +
-        'enter bootloader mode, and try again.</p>',
-        'error'
-      );
-      setButtonEnabled(true);
-    }
+      awaitingVerification = false;
+      observeUsb = false;
+      document.getElementById('verify-button').hidden = true;
+      log('USB 1209:0001 detected. Expected radio defaults: 915 MHz, SF8, 125 kHz, CR 4/5, 17 dBm; verify on the host.', 'info');
+      showResult('Firmware transfer acknowledged and a 1209:0001 USB device detected. Radio defaults are expected, not observed; verify on the host.', 'success');
+    } catch (error) { showResult('USB verification failed: ' + error.message, 'error'); }
   }
-
-  /**
-   * Enter bootloader mode by opening the serial port at 1200 baud and closing it.
-   * This triggers the Adafruit nRF52 bootloader's 1200-baud touch reset.
-   */
-  async function enterBootloaderMode(port) {
-    try {
-      await port.open({ baudRate: DFU_TOUCH_BAUD });
-      await sleep(SERIAL_PORT_OPEN_WAIT);
-      await port.close();
-    } catch (e) {
-      // Some browsers throw if the port disconnects during the touch — that's fine.
-      log('Note: port closed during touch reset (' + e.message + ')', 'info');
-    }
-    await sleep(TOUCH_RESET_WAIT);
-  }
+  document.getElementById('flash-button').addEventListener('click', startFlash);
+  document.getElementById('cancel-button').addEventListener('click', () => { if (activeController) activeController.abort('Cancelled by user'); });
+  document.getElementById('verify-button').addEventListener('click', verifyHopspot);
 
   // ─── Initialize ────────────────────────────────────────────────────────
   checkBrowserSupport();

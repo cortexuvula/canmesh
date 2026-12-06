@@ -15,3 +15,9 @@ microReticulum_Firmware/.pio/
 microReticulum_Firmware/.pioenvs/
 microReticulum_Firmware/.piolibdeps/
 *.orig
+
+# Local agent, dependency and environment files
+.agents/
+.claude/
+node_modules/
+.env*

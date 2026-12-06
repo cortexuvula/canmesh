@@ -4,9 +4,10 @@
   --border: #1e2638;
   --text: #e4e8f0;
   --muted: #8892a8;
-  --accent: #d4451f;
-  --accent-hover: #e85a2e;
-  --link: #5b9cf5;
+  --accent-bg: #b8340f;
+  --accent-text: #ff7a52;
+  --accent-hover: #95280b;
+  --link: var(--accent-text);
   --code-bg: #0d1220;
 }
 
@@ -30,7 +31,7 @@ header {
 header h1 {
   font-size: 2.8em;
   letter-spacing: -0.03em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 header .tagline {
@@ -72,7 +73,7 @@ h2 {
 h3 {
   font-size: 1.1em;
   margin-bottom: 8px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 p { margin-bottom: 14px; color: var(--text); }
@@ -87,7 +88,7 @@ code {
   border-radius: 4px;
   font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
   font-size: 0.9em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 pre {
@@ -140,7 +141,7 @@ td { color: var(--text); }
 
 .button {
   display: inline-block;
-  background: var(--accent);
+  background: var(--accent-bg);
   color: #fff;
   padding: 12px 28px;
   border-radius: 8px;
@@ -151,7 +152,7 @@ td { color: var(--text); }
 
 .button:hover { background: var(--accent-hover); }
 .button.secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
-.button.secondary:hover { border-color: var(--accent); }
+.button.secondary:hover { border-color: var(--accent-text); }
 
 footer {
   text-align: center;
@@ -170,3 +171,7 @@ footer a { color: var(--muted); }
   .cta { flex-direction: column; }
   .button { text-align: center; }
 }
+/* Keyboard navigation remains out of the layout until focused. */
+.skip-link { position: absolute; top: -100px; left: 20px; z-index: 100; background: var(--bg); color: var(--accent-text); padding: 8px; }
+.skip-link:focus { top: 8px; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }

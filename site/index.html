@@ -6,28 +6,32 @@
   <meta name="description" content="CanMesh — a community Reticulum LoRa mesh network for Canada, running on the SenseCAP Solar Node P1 at 915 MHz.">
   <meta property="og:title" content="CanMesh">
   <meta property="og:description" content="A community Reticulum LoRa mesh network for Canada at 915 MHz.">
-  <meta property="og:url" content="https://canmesh.ca">
+  <meta property="og:url" content="https://canmesh.ca/">
   <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://canmesh.ca/">
   <title>CanMesh — Reticulum LoRa Mesh for Canada</title>
   <link rel="stylesheet" href="/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header>
     <h1>CanMesh</h1>
     <p class="tagline">Reticulum LoRa mesh networking for Canada — 915 MHz</p>
   </header>
 
   <nav>
-    <a href="/">Home</a>
+    <a href="/" aria-current="page">Home</a>
     <a href="/flash">Flash a board</a>
     <a href="/agent">Set up with an agent</a>
     <a href="/connect">Connect</a>
     <a href="/docs">Docs</a>
+    <a href="/notices">Notices</a>
     <a href="https://github.com/cortexuvula/canmesh" target="_blank">GitHub ↗</a>
   </nav>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <section id="hero">
       <h2>A community mesh network for Canada</h2>
       <p>
@@ -52,11 +56,11 @@
       <div class="grid">
         <div class="card">
           <h3>📡 LoRa at 915 MHz</h3>
-          <p>Long-range encrypted mesh over the North American 915 MHz ISM band. No license required under ISED RSS-247.</p>
+          <p>Long-range encrypted mesh over the North American 915 MHz ISM band. The operator must verify the applicable certification and operating conditions; see <a href="/docs#regulatory">Canadian regulatory compliance</a>.</p>
         </div>
         <div class="card">
           <h3>🔋 Solar-powered</h3>
-          <p>The SenseCAP Solar Node P1 has a 5W panel and 4× 18650 batteries. It runs for weeks without sun and relays traffic even with no host computer.</p>
+          <p>The SenseCAP Solar Node P1 uses a 5W panel and 4× 18650 batteries. <a href="https://www.seeedstudio.com/SenseCAP-Solar-Node-P1-for-Meshtastic-LoRa-p-6425.html">P1 ships without batteries; P1-Pro includes them.</a> It can relay traffic without a host computer.</p>
         </div>
         <div class="card">
           <h3>🔒 End-to-end encrypted</h3>
@@ -71,7 +75,7 @@
 
     <section id="radio">
       <h2>915 MHz radio profile</h2>
-      <p>Every radio on the mesh must match all five parameters exactly. A radio that differs on any one is not weakly connected — it is deaf, and nothing reports an error.</p>
+      <p>Frequency, bandwidth, spreading factor and coding rate must be compatible for reception; transmit power need not match. These are target settings, not verified defaults: a fresh P1 starts with LoRa unconfigured (<a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/embedded/nrf52840/src/runtime/headless/mod.rs#L448-L460">Prns v0.3.8 headless/mod.rs:448–460</a>). Verify settings on the device.</p>
       <table>
         <thead>
           <tr><th>Parameter</th><th>Value</th></tr>
@@ -95,7 +99,7 @@
         <tbody>
           <tr><td>Board</td><td>Seeed SenseCAP Solar Node P1</td></tr>
           <tr><td>MCU</td><td>XIAO nRF52840 Plus</td></tr>
-          <tr><td>Radio</td><td>Wio-SX1262 (779–928 MHz)</td></tr>
+          <tr><td>Radio</td><td><a href="https://www.seeedstudio.com/Wio-SX1262-with-XIAO-ESP32S3-p-5982.html">Wio-SX1262 (862–930 MHz)</a></td></tr>
           <tr><td>Power</td><td>5W solar + 4× 18650 Li-ion</td></tr>
           <tr><td>Enclosure</td><td>IPX6 weatherproof</td></tr>
           <tr><td>Firmware</td><td>Hopspot (Prns) v0.3.8</td></tr>
@@ -128,9 +132,10 @@
       <h2>Credits</h2>
       <p>
         CanMesh is adapted from <a href="https://wiki.scotmesh.net/" target="_blank">ScotMesh</a> —
-        Scotland's community Reticulum network. Firmware by
-        <a href="https://github.com/ScotMesh" target="_blank">ScotMesh</a> (microReticulum, GPL-3.0) and
-        <a href="https://github.com/KenAKAFrosty/Prns" target="_blank">KenAKAFrosty</a> (Hopspot/Prns, Apache-2.0/MIT).
+        Scotland's community Reticulum network. The shipped Hopspot firmware is by
+        <a href="https://github.com/KenAKAFrosty/Prns" target="_blank">KenAKAFrosty / Prns</a> (Apache-2.0/MIT).
+        Vendored references include ScotMesh's microReticulum library (Apache-2.0) and
+        microReticulum_Firmware (GPL-3.0).
       </p>
     </section>
   </main>

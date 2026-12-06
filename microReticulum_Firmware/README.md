@@ -1,3 +1,7 @@
+> **DO NOT USE FOR P1:** This vendored tree is reference material, not the CanMesh P1 firmware. Use [Prns / Hopspot](https://github.com/KenAKAFrosty/Prns) and follow the [CanMesh setup sequence](https://canmesh.ca/agent).
+>
+> RNode manuals, enclosure models, the console image and upstream release workflow are retained as historical reference for other boards, not as CanMesh P1 deployment artefacts; do not run the P1 RNode build target.
+
 ![ScotMesh Reticulum](https://raw.githubusercontent.com/ScotMesh/branding/main/networks/reticulum/readme-header.png)
 
 # microReticulum_Firmware — ScotMesh fork

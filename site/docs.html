@@ -6,9 +6,10 @@
   <meta name="description" content="CanMesh documentation — setup, configuration, and reference.">
   <title>Docs — CanMesh</title>
   <link rel="stylesheet" href="/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <header>
     <h1>CanMesh</h1>
     <p class="tagline">Reticulum LoRa mesh networking for Canada — 915 MHz</p>
@@ -19,23 +20,20 @@
     <a href="/flash">Flash a board</a>
     <a href="/agent">Set up with an agent</a>
     <a href="/connect">Connect</a>
-    <a href="/docs">Docs</a>
+    <a href="/docs" aria-current="page">Docs</a>
+    <a href="/notices">Notices</a>
     <a href="https://github.com/cortexuvula/canmesh" target="_blank">GitHub ↗</a>
   </nav>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <section>
       <h2>Documentation</h2>
     </section>
 
     <section>
       <h3>Quick start</h3>
-      <ol>
-        <li><a href="/flash">Flash a board</a> with Hopspot firmware</li>
-        <li>Run <code>./setup.sh</code> to install <code>prnsd</code> and configure Reticulum</li>
-        <li><a href="/connect">Connect</a> to the network via LoRa, TCP, or I2P</li>
-        <li>Use MeshChatX, Sideband, or Nomad Network for messaging</li>
-      </ol>
+      <p>Follow the <a href="/agent">canonical setup sequence</a>: install <code>prnsd</code> and prepare USB access, use the <a href="/flash">CanMesh flasher</a>, confirm USB <code>1209:0001</code>, authorize the host controller, then configure, start and verify the daemon. The authorization page at reticulum.rs is a separate browser step.</p>
+      <p>After setup, see <a href="/connect">connection options</a> and use a Reticulum messaging app.</p>
     </section>
 
     <section>
@@ -50,10 +48,8 @@
           <tr><td>TX power</td><td>17 dBm (50 mW)</td></tr>
         </tbody>
       </table>
-      <p>
-        License-free in Canada under <strong>ISED RSS-247</strong> (902–928 MHz ISM band).
-        17 dBm is well within the 30 dBm conducted power limit.
-      </p>
+      <p>These are CanMesh target settings, not guaranteed firmware defaults. A fresh P1 starts with LoRa unconfigured; saved profiles may persist. See Prns v0.3.8 <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/embedded/nrf52840/src/runtime/headless/mod.rs#L448-L460">runtime headless/mod.rs:448–460</a> and <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/README.md#L162">README.md:162</a>. Verify the settings on the device.</p>
+      <p id="regulatory">The operator is responsible for checking the applicable certification and operating conditions. <a href="https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-247-digital-transmission-systems-dtss-frequency-hopping-systems-fhss-and-licence-exempt-local#s6.3.1">RSS-247 §6.3.1</a> requires at least 500 kHz measured 6 dB bandwidth for DTS; a 125 kHz setting does not establish eligibility for that path or its power limits. <a href="https://www.ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-210-licence-exempt-radio-apparatus-category-i-equipment#sB.10">RSS-210 §B.10 and Table B2</a> offer a conditional alternative: 50 mV/m fundamental at 3 m (CISPR quasi-peak) and 0.5 mV/m harmonics at 3 m, subject to its other measurement and emission conditions. These are not universal transmitter-power settings; compliance requires measurement and verification. <a href="https://www.ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-210-licence-exempt-radio-apparatus-category-i-equipment#s3">RSS-210 §§3–4</a> requires Category I certification but exempts covered equipment from licensing; personal use alone is not a certification exemption. <a href="https://ised-isde.canada.ca/site/certification-engineering-bureau/en/common-questions-and-answers">ISED's certification FAQ</a> exempts Category I equipment used solely for research and development, experimentation, demonstration or assessment of marketability from certification and labelling, but a developmental licence may be required. <a href="https://laws-lois.justice.gc.ca/eng/regulations/sor-96-484/page-2.html">Radiocommunication Regulations §22(2)</a> addresses modifications affecting certified parameters. No device-specific compliance or certification has been established here.</p>
     </section>
 
     <section>
@@ -86,8 +82,9 @@ systemctl --user enable --now prnsd</pre>
       <p>
         The P1 takes <strong>4× 18650 Li-ion rechargeable batteries</strong>
         (3.7V nominal, button top). <strong>Not NiMH</strong> — those are 1.2V
-        and will not work. See the
-        <a href="https://wiki.seeedstudio.com/meshtastic_solar_node/" target="_blank">Seeed Wiki</a>
+        and will not work. <a href="https://www.seeedstudio.com/SenseCAP-Solar-Node-P1-for-Meshtastic-LoRa-p-6425.html">P1 ships without batteries; P1-Pro includes four 18650 batteries.</a>
+        For safety, do not charge Li-ion cells below 0 °C; also follow the cell manufacturer's temperature limits. See the
+        <a href="https://wiki.seeedstudio.com/get_started_with_meshtastic_solar_node/" target="_blank">Seeed Wiki</a>
         for installation instructions.
       </p>
     </section>
@@ -114,8 +111,9 @@ systemctl --user enable --now prnsd</pre>
         <li><a href="https://reticulum.rs/" target="_blank">Prns / Hopspot documentation</a></li>
         <li><a href="https://wiki.scotmesh.net/" target="_blank">ScotMesh Wiki</a> (parent project)</li>
         <li><a href="https://github.com/cortexuvula/canmesh" target="_blank">CanMesh source and AGENTS.md (GitHub)</a></li>
-        <li><a href="https://github.com/ScotMesh/microReticulum_Firmware" target="_blank">Firmware source (GitHub)</a></li>
-        <li><a href="https://github.com/KenAKAFrosty/Prns" target="_blank">Prns source (GitHub)</a></li>
+        <li><a href="https://github.com/KenAKAFrosty/Prns" target="_blank">Firmware source: Prns / Hopspot (GitHub)</a></li>
+        <li><a href="https://github.com/ScotMesh/microReticulum_Firmware" target="_blank">microReticulum_Firmware (vendored reference, not P1 firmware)</a></li>
+        <li><a href="https://github.com/ScotMesh/microReticulum" target="_blank">microReticulum library (vendored reference)</a></li>
         <li><a href="https://discord.gg/ytxfyuDmSt" target="_blank">ScotMesh Discord</a></li>
       </ul>
     </section>

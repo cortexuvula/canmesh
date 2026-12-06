@@ -1,0 +1,174 @@
+---
+# Embedded Python and JavaScript are formatted as code, not YAML prose.
+# yamllint disable rule:line-length
+name: Verify site
+
+"on":
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check firmware, site root, markup and local links
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+          import hashlib
+          import re
+          import sys
+
+          site = Path('site').resolve()
+          errors = []
+          firmware = site / 'firmware'
+          names = {
+              'application.bin', 'application.dat', 'manifest.json',
+              'prns-hopspot-0.3.8-sensecap-solar-node-p1.zip',
+              'prns-hopspot-0.3.8-seeed-sensecap-solar-node-p1-sensecap-solar-node-s140-7.3.0.uf2',
+          }
+          readme = (firmware / 'README.md').read_text()
+          documented = re.findall(
+              r'^sha256sum\s+(\S+)\s*\n# Expected:\s*([0-9a-fA-F]{64})\s*$',
+              readme, re.MULTILINE,
+          )
+          sums = {}
+          for name, digest in documented:
+              if name in sums:
+                  errors.append(f'duplicate documented checksum: {name}')
+              sums[name] = digest.lower()
+          for name in sorted(names):
+              path = firmware / name
+              if name not in sums:
+                  errors.append(f'missing README SHA-256: {name}')
+              elif not path.is_file():
+                  errors.append(f'missing firmware file: {name}')
+              elif hashlib.sha256(path.read_bytes()).hexdigest() != sums[name]:
+                  errors.append(f'firmware SHA-256 mismatch: {name}')
+              else:
+                  print(f'firmware OK: {name}')
+
+          allowed = {'_headers', '_redirects', 'style.css', 'favicon.ico',
+                     'favicon.svg', 'robots.txt', 'sitemap.xml'}
+          for path in site.iterdir():
+              if path.is_symlink():
+                  errors.append(f'symlink at site root: {path.name}')
+              elif path.is_dir() and path.name != 'firmware':
+                  errors.append(f'unexpected site directory: {path.name}')
+              elif path.is_file() and path.name not in allowed and path.suffix != '.html':
+                  errors.append(f'unexpected site root file: {path.name}')
+
+          void = set('area base br col embed hr img input link meta param source track wbr'.split())
+          class Page(HTMLParser):
+              def __init__(self, path):
+                  super().__init__(convert_charrefs=True)
+                  self.path, self.stack, self.ids, self.links = path, [], set(), []
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag not in void:
+                      self.stack.append(tag)
+                  if attrs.get('id'):
+                      if attrs['id'] in self.ids:
+                          errors.append(f'{self.path}: duplicate id {attrs["id"]}')
+                      self.ids.add(attrs['id'])
+                  for attr in ('href', 'src'):
+                      if attrs.get(attr):
+                          self.links.append(attrs[attr])
+
+              def handle_startendtag(self, tag, attrs):
+                  self.handle_starttag(tag, attrs)
+                  if tag not in void:
+                      self.stack.pop()
+
+              def handle_endtag(self, tag):
+                  if tag in void:
+                      errors.append(f'{self.path}: closing void tag {tag}')
+                  elif not self.stack or self.stack[-1] != tag:
+                      errors.append(f'{self.path}: unexpected closing tag {tag}')
+                  else:
+                      self.stack.pop()
+
+          pages = {}
+          for path in sorted(site.rglob('*.html')):
+              page = Page(path.relative_to(site))
+              page.feed(path.read_text())
+              page.close()
+              if page.stack:
+                  errors.append(f'{page.path}: unclosed tags {page.stack}')
+              pages[path.resolve()] = page
+          if not pages:
+              errors.append('no HTML pages found')
+          for path, page in pages.items():
+              for link in page.links:
+                  url = urlsplit(link)
+                  if url.scheme or url.netloc:
+                      if url.scheme not in ('http', 'https') or url.hostname not in (
+                          'canmesh.ca', 'www.canmesh.ca',
+                      ):
+                          continue
+                  elif link.startswith('//'):
+                      continue
+                  target = (site / unquote(url.path).lstrip('/') if url.path.startswith('/')
+                            else path.parent / unquote(url.path)) if url.path else path
+                  if target.is_dir():
+                      target = target / 'index.html'
+                  if not target.is_file() and not target.suffix:
+                      target = target.with_suffix('.html')
+                  target = target.resolve()
+                  if not target.is_relative_to(site) or not target.is_file():
+                      errors.append(f'{page.path}: missing local link {link}')
+                  elif url.fragment and target in pages and unquote(url.fragment) not in pages[target].ids:
+                      errors.append(f'{page.path}: missing fragment {link}')
+          print(f'Checked {len(pages)} HTML pages')
+          if errors:
+              print('\n'.join(errors), file=sys.stderr)
+              sys.exit(1)
+          PY
+      - name: Install browser accessibility checker
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 axe-core@4.10.3
+          npx playwright install --with-deps chromium
+      - name: Check rendered contrast on every page
+        run: |
+          python3 -m http.server 8765 --directory site >/tmp/canmesh-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node - <<'JS'
+          const {chromium} = require('playwright');
+          const axe = require('axe-core');
+          const fs = require('fs');
+          const path = require('path');
+          const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => {
+            const p = path.join(d, e.name);
+            return e.isDirectory() ? walk(p) : e.name.endsWith('.html') ? [p] : [];
+          });
+          (async () => {
+            const browser = await chromium.launch({headless: true});
+            let failed = false;
+            try {
+              for (const file of walk('site')) {
+                const page = await browser.newPage();
+                await page.goto('http://127.0.0.1:8765/' + file.slice(5), {waitUntil: 'load'});
+                await page.addScriptTag({content: axe.source});
+                const results = await page.evaluate(async () =>
+                  axe.run(document, {runOnly: {type: 'rule', values: ['color-contrast']}}));
+                for (const violation of results.violations) {
+                  failed = true;
+                  console.error(file, violation.id, JSON.stringify(violation.nodes));
+                }
+                console.log(file, 'contrast violations:', results.violations.length,
+                  'incomplete:', results.incomplete.length);
+                await page.close();
+              }
+            } finally { await browser.close(); }
+            if (failed) process.exitCode = 1;
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          JS

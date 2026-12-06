@@ -1,0 +1,4 @@
+# Host redirects belong in the Cloudflare zone, not Pages _redirects.
+# MISSING: enable a zone 301 from www.canmesh.ca to https://canmesh.ca,
+# preserving path and query. Current API token gets 403 on redirect rules;
+# grant Zone Config/Rulesets edit or configure the rule in the dashboard.
