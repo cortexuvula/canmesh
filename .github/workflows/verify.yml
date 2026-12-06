@@ -55,7 +55,7 @@ jobs:
               else:
                   print(f'firmware OK: {name}')
 
-          allowed = {'_headers', '_redirects', 'style.css', 'favicon.ico',
+          allowed = {'_headers', '_redirects', '_worker.js', 'style.css', 'favicon.ico',
                      'favicon.svg', 'robots.txt', 'sitemap.xml'}
           for path in site.iterdir():
               if path.is_symlink():

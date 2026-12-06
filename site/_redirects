@@ -1,4 +1,4 @@
-# Host redirects belong in the Cloudflare zone, not Pages _redirects.
-# MISSING: enable a zone 301 from www.canmesh.ca to https://canmesh.ca,
-# preserving path and query. Current API token gets 403 on redirect rules;
-# grant Zone Config/Rulesets edit or configure the rule in the dashboard.
+# Path redirects belong here. A source HOSTNAME cannot: Pages matches paths only,
+# so www.canmesh.ca -> apex is handled by site/_worker.js (301, path and query
+# kept), because the API token here has no Zone Config/Rulesets to create a zone
+# redirect rule on the http_request_dynamic_redirect phase.
