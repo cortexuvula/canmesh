@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Flash a SenseCAP Solar Node P1 with Hopspot firmware for CanMesh 915 MHz — directly in your browser.">
+  <title>Flash a board — CanMesh</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
+  <style>
+    /* Flasher-specific styles */
+    #flasher { max-width: 640px; margin: 0 auto; }
+    #status-log {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      min-height: 80px;
+      max-height: 320px;
+      overflow-y: auto;
+      font-family: "SF Mono", "Fira Code", "JetBrains Mono", monospace;
+      font-size: 0.82em;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 16px 0;
+    }
+    #status-log .log-line { margin: 0; }
+    #status-log .log-error { color: #ff5555; }
+    #status-log .log-success { color: #50fa7b; }
+    #status-log .log-warn { color: #f1fa8c; }
+    #status-log .log-info { color: var(--muted); }
+    #progress-container {
+      background: var(--code-bg);
+      border-radius: 6px;
+      height: 28px;
+      overflow: hidden;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+    #progress-bar {
+      background: var(--accent);
+      height: 100%;
+      width: 0%;
+      transition: width 0.15s ease;
+      border-radius: 5px 0 0 5px;
+    }
+    #progress-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.8em;
+      font-weight: 600;
+      color: var(--text);
+      text-shadow: 0 0 4px var(--bg);
+    }
+    #flash-button {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      padding: 14px 36px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+      font-family: inherit;
+    }
+    #flash-button:hover:not(:disabled) { background: var(--accent-hover); }
+    #flash-button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #flash-result {
+      display: none;
+      border-radius: 10px;
+      padding: 20px;
+      margin: 16px 0;
+    }
+    #flash-result.success {
+      display: block;
+      background: rgba(80, 250, 123, 0.08);
+      border: 1px solid rgba(80, 250, 123, 0.3);
+    }
+    #flash-result.error {
+      display: block;
+      background: rgba(255, 85, 85, 0.08);
+      border: 1px solid rgba(255, 85, 85, 0.3);
+    }
+    .freq-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.85em;
+    }
+    .supported-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .supported-badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.82em;
+      color: var(--muted);
+    }
+    .supported-badge.ok { color: #50fa7b; border-color: rgba(80,250,123,0.3); }
+    .supported-badge.no { color: #ff5555; border-color: rgba(255,85,85,0.3); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CanMesh</h1>
+    <p class="tagline">Reticulum LoRa mesh networking for Canada — 915 MHz</p>
+  </header>
+
+  <nav>
+    <a href="/">Home</a>
+    <a href="/flash">Flash a board</a>
+    <a href="/agent">Set up with an agent</a>
+    <a href="/connect">Connect</a>
+    <a href="/docs">Docs</a>
+    <a href="https://github.com/cortexuvula/canmesh" target="_blank">GitHub ↗</a>
+  </nav>
+
+  <main>
+    <section>
+      <h2>Flash a SenseCAP Solar Node P1</h2>
+      <p>
+        Flash your board with <strong>Hopspot (Prns) v0.3.8</strong> firmware directly from
+        your browser. No software to install — just plug in a USB-C data cable and click
+        the button below. The board will run as a standalone Reticulum LoRa transport node
+        at <span class="freq-badge">915 MHz</span>.
+      </p>
+      <p>
+        <strong>Requires:</strong> Desktop Chrome or Edge (WebSerial API), a USB-C
+        <em>data</em> cable (not charge-only), and a SenseCAP Solar Node P1 or P1-Pro.
+      </p>
+      <div class="supported-badges" id="browser-support"></div>
+    </section>
+
+    <section id="flasher">
+      <h2>Flash the board</h2>
+      <p id="flasher-instructions">
+        Connect the SenseCAP Solar Node P1 via USB-C. If it's already running Hopspot
+        firmware, the flasher will reset it into bootloader mode automatically. If it's
+        a fresh board, double-tap the <strong>RST</strong> button (not PWR) to enter
+        bootloader mode, then click Flash.
+      </p>
+      <div style="margin: 20px 0;">
+        <button id="flash-button" onclick="startFlash()">⚡ Flash</button>
+      </div>
+
+      <div id="progress-container" style="display:none;">
+        <div id="progress-bar"></div>
+        <span id="progress-text">0%</span>
+      </div>
+
+      <div id="status-log"></div>
+
+      <div id="flash-result"></div>
+    </section>
+
+    <section id="how-it-works">
+      <h2>What happens when you click Flash</h2>
+      <ol>
+        <li><strong>Detect</strong> — the browser opens a serial port picker. Select the
+          SenseCAP board (shown as "XIAO-BOOT" in bootloader mode or "Personal Hopspot"
+          in app mode).</li>
+        <li><strong>Enter bootloader</strong> — if the board is running Hopspot firmware
+          (VID 1209), the flasher opens the port at 1200 baud and closes it, triggering
+          a reset into the Adafruit nRF52 bootloader (VID 2886).</li>
+        <li><strong>Flash via DFU</strong> — the firmware binary (485 KB) is sent to the
+          board over serial using the Nordic DFU protocol: an init packet with the
+          firmware checksum, then the firmware data in 512-byte chunks.</li>
+        <li><strong>Reboot</strong> — the board reboots into Hopspot firmware. The SX1262
+          radio auto-configures to <strong>915 MHz</strong> (SF8, 125 kHz bandwidth,
+          17 dBm TX power) for the North American ISM band.</li>
+      </ol>
+    </section>
+
+    <section id="after-flash">
+      <h2>After flashing — set up the host</h2>
+      <p class="note">
+        Rather not type it? <a href="/agent">Hand the setup to an AI agent instead</a> — that page
+        carries a ready-made prompt that does the install, config and verification, and stops for
+        the two browser steps only you can do.
+      </p>
+      <p>
+        The board appears as <strong>"Personal Hopspot (SenseCAP Solar Node)"</strong> on
+        USB. Run the CanMesh setup script to install <code>prnsd</code> and configure the
+        Reticulum daemon:
+      </p>
+      <pre>git clone https://github.com/cortexuvula/canmesh.git
+cd canmesh
+./setup.sh</pre>
+      <p>
+        The script installs <code>prnsd</code>, creates a udev rule for USB access, and adds
+        a <code>PrnsUsbAuto</code> interface to your Reticulum config.
+      </p>
+    </section>
+
+    <section id="troubleshooting">
+      <h2>Troubleshooting</h2>
+      <h3>"No compatible serial port found"</h3>
+      <p>Make sure you're using Chrome or Edge (not Firefox or Safari). Try a different USB-C cable — some are charge-only. The board must be plugged in before clicking Flash.</p>
+      <h3>Flash fails partway through</h3>
+      <p>Unplug the USB cable, wait 5 seconds, plug it back in, double-tap RST to enter bootloader mode, and click Flash again. If it still fails, try a different USB port.</p>
+      <h3>Board doesn't reappear after flashing</h3>
+      <p>Unplug and replug the USB cable. The board should boot into Hopspot mode and appear as "Personal Hopspot".</p>
+      <h3>"Permission denied" with prnsd</h3>
+      <p>Create a udev rule for USB access:</p>
+      <pre>echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", MODE="0666"' | sudo tee /etc/udev/rules.d/99-hopspot.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
+      <p class="note">Then unplug and replug the board, and restart prnsd.</p>
+      <h3>Do NOT flash microReticulum/RNode firmware</h3>
+      <p>The microReticulum firmware has a USB CDC bug on the P1 that prevents serial communication. Use Hopspot (Prns) firmware — that's what this flasher installs.</p>
+    </section>
+
+    <section id="firmware-details">
+      <h2>Firmware details</h2>
+      <table>
+        <thead>
+          <tr><th>Parameter</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Firmware</td><td>Hopspot (Prns) v0.3.8</td></tr>
+          <tr><td>Board</td><td>Seeed SenseCAP Solar Node P1 / P1-Pro</td></tr>
+          <tr><td>MCU</td><td>nRF52840 (XIAO)</td></tr>
+          <tr><td>Radio</td><td>SX1262 (Wio-SX1262 module)</td></tr>
+          <tr><td>SoftDevice</td><td>S140 7.3.0 (fwid 0x0123)</td></tr>
+          <tr><td>Application base</td><td>0x00027000</td></tr>
+          <tr><td>Flash protocol</td><td>Nordic DFU serial (115200 baud)</td></tr>
+          <tr><td>Firmware size</td><td>485,120 bytes (485 KB)</td></tr>
+          <tr><td>Frequency</td><td>915 MHz (915,000,000 Hz)</td></tr>
+          <tr><td>Bandwidth</td><td>125 kHz</td></tr>
+          <tr><td>Spreading factor</td><td>SF8</td></tr>
+          <tr><td>Coding rate</td><td>4/5</td></tr>
+          <tr><td>TX power</td><td>17 dBm (50 mW)</td></tr>
+        </tbody>
+      </table>
+      <p class="note">
+        Firmware images are mirrored from the
+        <a href="https://github.com/KenAKAFrosty/Prns/releases/tag/v0.3.8" target="_blank">Prns v0.3.8 release</a>
+        and served from <code>/firmware/</code> on this site. The DFU package
+        (<code>application.bin</code> + <code>application.dat</code>) was generated from the
+        release UF2 using the same CRC-16 init packet format as
+        <a href="https://github.com/adafruit/Adafruit_nRF52_nrfutil" target="_blank">adafruit-nrfutil</a>.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>CanMesh — <a href="https://canmesh.ca">canmesh.ca</a> — community Reticulum LoRa mesh for Canada</p>
+  </footer>
+
+  <script>
+  /**
+   * CanMesh Web Flasher — self-contained nRF52 DFU flasher using WebSerial.
+   *
+   * DFU protocol adapted from Liam Cottle's rnode-flasher:
+   * https://github.com/liamcottle/rnode-flasher
+   *
+   * Which itself is a JavaScript port of adafruit-nrfutil's dfu_transport_serial.py:
+   * https://github.com/adafruit/Adafruit_nRF52_nrfutil/blob/master/nordicsemi/dfu/dfu_transport_serial.py
+   *
+   * The board (SenseCAP Solar Node P1 / XIAO nRF52840) uses the Adafruit nRF52
+   * bootloader, which supports DFU serial protocol at 115200 baud after a
+   * 1200-baud touch reset.
+   */
+
+  // ─── Board constants ──────────────────────────────────────────────────
+  const VENDOR_BOOTLOADER = 0x2886;  // Seeed XIAO-BOOT (nRF52 bootloader)
+  const VENDOR_APP_MODE   = 0x1209; // Personal Hopspot (Prns app running)
+  const FIRMWARE_URL     = '/firmware/application.bin';
+  const INIT_PACKET_URL  = '/firmware/application.dat';
+
+  // ─── Browser support check ────────────────────────────────────────────
+  function checkBrowserSupport() {
+    const el = document.getElementById('browser-support');
+    const supported = 'serial' in navigator;
+    const isChrome = /Chrome/.test(navigator.userAgent);
+    const isEdge = /Edg/.test(navigator.userAgent);
+
+    if (supported) {
+      el.innerHTML = '<span class="supported-badge ok">✓ WebSerial supported</span>';
+    } else {
+      el.innerHTML = '<span class="supported-badge no">✗ WebSerial not supported — use Chrome or Edge</span>';
+    }
+    if (!isChrome && !isEdge && supported) {
+      el.innerHTML += '<span class="supported-badge">⚠ Best in Chrome/Edge</span>';
+    }
+  }
+
+  // ─── DFU protocol constants ──────────────────────────────────────────
+  const DFU_TOUCH_BAUD           = 1200;
+  const SERIAL_PORT_OPEN_WAIT    = 100;   // ms
+  const TOUCH_RESET_WAIT         = 2000;  // ms — wait for device to re-enumerate
+  const FLASH_BAUD               = 115200;
+
+  const HEX_TYPE_APPLICATION     = 4;
+  const DFU_INIT_PACKET          = 1;
+  const DFU_START_PACKET         = 3;
+  const DFU_DATA_PACKET          = 4;
+  const DFU_STOP_DATA_PACKET     = 5;
+
+  const DATA_INTEGRITY_CHECK     = 1;
+  const RELIABLE_PACKET          = 1;
+  const HCI_PACKET_TYPE          = 14;
+
+  const FLASH_PAGE_SIZE          = 4096;
+  const FLASH_PAGE_ERASE_TIME    = 0.0897;  // seconds
+  const FLASH_WORD_WRITE_TIME    = 0.000100;
+  const FLASH_PAGE_WRITE_TIME     = (FLASH_PAGE_SIZE / 4) * FLASH_WORD_WRITE_TIME;
+
+  const DFU_PACKET_MAX_SIZE      = 512;
+
+  // ─── Utility functions ────────────────────────────────────────────────
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  function int32ToBytes(num) {
+    return [
+      (num & 0x000000ff),
+      (num & 0x0000ff00) >> 8,
+      (num & 0x00ff0000) >> 16,
+      (num & 0xff000000) >> 24,
+    ];
+  }
+
+  function int16ToBytes(num) {
+    return [
+      (num & 0x00ff),
+      (num & 0xff00) >> 8,
+    ];
+  }
+
+  /**
+   * CRC-16 (CRC-CCITT, init 0xFFFF) — matches adafruit-nrfutil and the
+   * Nordic DFU bootloader's firmware integrity check.
+   */
+  function calcCrc16(binaryData, crc = 0xffff) {
+    if (!(binaryData instanceof Uint8Array)) {
+      throw new Error('calcCrc16 requires Uint8Array');
+    }
+    for (let b of binaryData) {
+      crc = ((crc >> 8) & 0x00ff) | ((crc << 8) & 0xff00);
+      crc ^= b;
+      crc ^= (crc & 0x00ff) >> 4;
+      crc ^= (crc << 12);
+      crc ^= ((crc & 0x00ff) << 5);
+    }
+    return crc & 0xffff;
+  }
+
+  /**
+   * SLIP-encode escape characters: replace 0xC0 with 0xDB 0xDC,
+   * and 0xDB with 0xDB 0xDD.
+   */
+  function slipEncodeEscChars(dataIn) {
+    const result = [];
+    for (let i = 0; i < dataIn.length; i++) {
+      const ch = dataIn[i];
+      if (ch === 0xc0) {
+        result.push(0xdb, 0xdc);
+      } else if (ch === 0xdb) {
+        result.push(0xdb, 0xdd);
+      } else {
+        result.push(ch);
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Create the 4-byte SLIP header for an HCI packet.
+   * Reference: Nordic SDK nrf_dfu_transport_serial.c
+   */
+  function createSlipHeader(seq, dip, rp, pktType, pktLen) {
+    const ints = [0, 0, 0, 0];
+    ints[0] = (seq | (((seq + 1) % 8) << 3) | (dip << 6) | (rp << 7)) & 0xff;
+    ints[1] = (pktType | ((pktLen & 0x000f) << 4)) & 0xff;
+    ints[2] = (pktLen & 0x0ff0) >> 4;
+    ints[3] = (~(ints[0] + ints[1] + ints[2]) + 1) & 0xff;
+    return new Uint8Array(ints);
+  }
+
+  // ─── DFU Flasher ──────────────────────────────────────────────────────
+
+  class DfuFlasher {
+    constructor(serialPort) {
+      this.serialPort = serialPort;
+      this.sequenceNumber = 0;
+      this.totalSize = 0;
+    }
+
+    /**
+     * Build a complete HCI/SLIP packet from a frame.
+     * Increments the sequence number (rolls over at 8) and adds SLIP header,
+     * CRC-16, escape encoding, and SLIP delimiters.
+     */
+    createHciPacketFromFrame(frame) {
+      this.sequenceNumber = (this.sequenceNumber + 1) % 8;
+      const slipHeader = createSlipHeader(
+        this.sequenceNumber, DATA_INTEGRITY_CHECK, RELIABLE_PACKET, HCI_PACKET_TYPE, frame.length
+      );
+
+      const data = [...slipHeader, ...frame];
+      const crc = calcCrc16(new Uint8Array(data), 0xffff);
+      data.push(crc & 0xff);
+      data.push((crc & 0xff00) >> 8);
+
+      return [0xc0, ...slipEncodeEscChars(data), 0xc0];
+    }
+
+    async sendPacket(data) {
+      const writer = this.serialPort.writable.getWriter();
+      try {
+        await writer.write(new Uint8Array(data));
+      } finally {
+        writer.releaseLock();
+      }
+    }
+
+    /**
+     * Create the image-size sub-packet for the DFU Start packet.
+     */
+    createImageSizePacket(softdeviceSize = 0, bootloaderSize = 0, appSize = 0) {
+      return [
+        ...int32ToBytes(softdeviceSize),
+        ...int32ToBytes(bootloaderSize),
+        ...int32ToBytes(appSize),
+      ];
+    }
+
+    /**
+     * Send the DFU Start packet (tells the bootloader what's coming).
+     */
+    async sendStartDfu(mode, softdeviceSize, bootloaderSize, appSize) {
+      const frame = [
+        ...int32ToBytes(DFU_START_PACKET),
+        ...int32ToBytes(mode),
+        ...this.createImageSizePacket(softdeviceSize, bootloaderSize, appSize),
+      ];
+
+      await this.sendPacket(this.createHciPacketFromFrame(frame));
+      this.totalSize = softdeviceSize + bootloaderSize + appSize;
+
+      // Wait for the bootloader to erase flash pages before sending data.
+      const eraseWait = Math.max(500, ((this.totalSize / FLASH_PAGE_SIZE) + 1) * FLASH_PAGE_ERASE_TIME * 1000);
+      await sleep(eraseWait);
+    }
+
+    /**
+     * Send the DFU Init packet (the .dat file contents).
+     */
+    async sendInitPacket(initPacket) {
+      const frame = [
+        ...int32ToBytes(DFU_INIT_PACKET),
+        ...initPacket,
+        ...int16ToBytes(0x0000), // padding
+      ];
+      await this.sendPacket(this.createHciPacketFromFrame(frame));
+    }
+
+    /**
+     * Send the firmware data in DFU_PACKET_MAX_SIZE chunks.
+     */
+    async sendFirmware(firmware, progressCallback) {
+      const packets = [];
+      let packetsSent = 0;
+
+      // Pre-build all data packets.
+      for (let i = 0; i < firmware.length; i += DFU_PACKET_MAX_SIZE) {
+        const chunk = firmware.slice(i, i + DFU_PACKET_MAX_SIZE);
+        packets.push(this.createHciPacketFromFrame([
+          ...int32ToBytes(DFU_DATA_PACKET),
+          ...chunk,
+        ]));
+      }
+
+      log(`Sending ${packets.length} firmware packets (${firmware.length} bytes)…`, 'info');
+
+      if (progressCallback) progressCallback(0);
+
+      for (let i = 0; i < packets.length; i++) {
+        await this.sendPacket(packets[i]);
+        await sleep(FLASH_PAGE_WRITE_TIME * 1000); // let device write to flash
+
+        packetsSent++;
+        if (progressCallback) {
+          const progress = Math.floor((packetsSent / packets.length) * 100);
+          progressCallback(progress);
+        }
+      }
+
+      // Send the DFU Stop packet to signal completion.
+      await this.sendPacket(this.createHciPacketFromFrame([
+        ...int32ToBytes(DFU_STOP_DATA_PACKET),
+      ]));
+    }
+
+    /**
+     * Flash firmware directly from .bin + .dat (no zip file needed).
+     */
+    async flashDirect(firmwareBin, initPacketDat, progressCallback) {
+      const appSize = firmwareBin.length;
+
+      log('Opening serial port at 115200 baud…', 'info');
+      await this.serialPort.open({ baudRate: FLASH_BAUD });
+      await sleep(SERIAL_PORT_OPEN_WAIT);
+
+      log('Sending DFU Start packet…', 'info');
+      await this.sendStartDfu(HEX_TYPE_APPLICATION, 0, 0, appSize);
+
+      log('Sending DFU Init packet…', 'info');
+      await this.sendInitPacket(initPacketDat);
+
+      log('Sending firmware…', 'info');
+      await this.sendFirmware(firmwareBin, progressCallback);
+
+      log('Firmware transfer complete. Waiting for device reboot…', 'info');
+    }
+  }
+
+  // ─── UI helpers ──────────────────────────────────────────────────────
+
+  function log(message, level = 'normal') {
+    const el = document.getElementById('status-log');
+    const line = document.createElement('div');
+    line.className = 'log-line' + (level !== 'normal' ? ' log-' + level : '');
+    line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + message;
+    el.appendChild(line);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function setProgress(percent) {
+    const container = document.getElementById('progress-container');
+    const bar = document.getElementById('progress-bar');
+    const text = document.getElementById('progress-text');
+    container.style.display = 'block';
+    bar.style.width = percent + '%';
+    text.textContent = percent + '%';
+  }
+
+  function showResult(message, type) {
+    const el = document.getElementById('flash-result');
+    el.className = type;
+    el.innerHTML = message;
+  }
+
+  function setButtonEnabled(enabled) {
+    const btn = document.getElementById('flash-button');
+    btn.disabled = !enabled;
+    btn.textContent = enabled ? '⚡ Flash' : 'Flashing…';
+  }
+
+  // ─── Main flash flow ─────────────────────────────────────────────────
+
+  async function startFlash() {
+    const btn = document.getElementById('flash-button');
+    const statusLog = document.getElementById('status-log');
+    const progressContainer = document.getElementById('progress-container');
+    const result = document.getElementById('flash-result');
+
+    // Reset UI
+    statusLog.innerHTML = '';
+    progressContainer.style.display = 'none';
+    result.className = '';
+    result.style.display = 'none';
+    setButtonEnabled(false);
+
+    try {
+      // ── Step 1: Check WebSerial support ──
+      if (!('serial' in navigator)) {
+        throw new Error('WebSerial API not available. Use Chrome or Edge on desktop.');
+      }
+
+      // ── Step 2: Request serial port ──
+      log('Requesting serial port — select your SenseCAP board in the picker…', 'info');
+
+      let port;
+      try {
+        port = await navigator.serial.requestPort({
+          filters: [
+            { usbVendorId: VENDOR_BOOTLOADER }, // 0x2886 — Seeed XIAO-BOOT
+            { usbVendorId: VENDOR_APP_MODE },   // 0x1209 — Personal Hopspot
+          ],
+        });
+      } catch (e) {
+        if (e.name === 'NotFoundError') {
+          throw new Error('No compatible serial port found. Make sure the board is plugged in and you selected it.');
+        }
+        throw new Error('No port selected. Click Flash again to retry.');
+      }
+
+      const portInfo = port.getInfo();
+      const vid = portInfo.usbVendorId;
+      log(`Selected port: VID 0x${vid.toString(16).padStart(4, '0')}`, 'info');
+
+      // ── Step 3: Handle 1200-baud touch if in app mode ──
+      if (vid === VENDOR_APP_MODE) {
+        log('Board is in application mode (Hopspot running). Entering bootloader…', 'info');
+        await enterBootloaderMode(port);
+        log('Board reset into bootloader mode. Please click Flash again to select the XIAO-BOOT port.', 'warn');
+        showResult(
+          '<strong>Board entered bootloader mode.</strong><br>' +
+          'The serial port has changed. Click <strong>Flash</strong> again, ' +
+          'then select the <strong>XIAO-BOOT</strong> port in the picker.',
+          'error'
+        );
+        setButtonEnabled(true);
+        return;
+      }
+
+      // ── Step 4: Download firmware ──
+      log('Downloading firmware (485 KB)…', 'info');
+      let firmwareBin, initPacketDat;
+      try {
+        const [binResp, datResp] = await Promise.all([
+          fetch(FIRMWARE_URL),
+          fetch(INIT_PACKET_URL),
+        ]);
+        if (!binResp.ok) throw new Error(`HTTP ${binResp.status} for ${FIRMWARE_URL}`);
+        if (!datResp.ok) throw new Error(`HTTP ${datResp.status} for ${INIT_PACKET_URL}`);
+        firmwareBin = new Uint8Array(await binResp.arrayBuffer());
+        initPacketDat = new Uint8Array(await datResp.arrayBuffer());
+      } catch (e) {
+        throw new Error('Failed to download firmware: ' + e.message);
+      }
+
+      log(`Downloaded firmware: ${firmwareBin.length} bytes, init packet: ${initPacketDat.length} bytes`, 'info');
+
+      // Verify CRC16 of firmware matches the init packet's CRC16
+      const fwCrc = calcCrc16(firmwareBin);
+      const datCrc = (initPacketDat[12] | (initPacketDat[13] << 8)) & 0xffff;
+      log(`Firmware CRC16: 0x${fwCrc.toString(16).padStart(4, '0')}, Init packet CRC16: 0x${datCrc.toString(16).padStart(4, '0')}`, 'info');
+      if (fwCrc !== datCrc) {
+        log(`WARNING: CRC mismatch! Firmware CRC16 does not match init packet.`, 'error');
+      }
+
+      // ── Step 5: Flash via DFU ──
+      log('Starting DFU flash at 115200 baud…', 'info');
+      const flasher = new DfuFlasher(port);
+      await flasher.flashDirect(firmwareBin, initPacketDat, (percent) => {
+        setProgress(percent);
+        if (percent % 10 === 0) {
+          log(`Progress: ${percent}%`, 'info');
+        }
+      });
+
+      setProgress(100);
+      log('✓ Flash complete!', 'success');
+
+      // Close the port
+      try {
+        await port.close();
+      } catch (e) {
+        // Port may have already disconnected due to device reboot
+      }
+
+      // ── Step 6: Show success ──
+      log('Board is rebooting into Hopspot firmware…', 'info');
+      log('SX1262 radio auto-configuring to 915 MHz (SF8, 125 kHz, 17 dBm)…', 'info');
+
+      showResult(
+        '<h3 style="color: #50fa7b; margin: 0 0 12px;">✓ Firmware flashed successfully!</h3>' +
+        '<p style="margin: 0 0 10px;">The board is now running <strong>Hopspot (Prns) v0.3.8</strong> ' +
+        'and will boot as a Reticulum LoRa transport node.</p>' +
+        '<p style="margin: 0 0 10px;">The SX1262 radio is auto-configured for <span class="freq-badge">915 MHz</span> ' +
+        'with the following parameters:</p>' +
+        '<table style="margin: 8px 0;"><tbody>' +
+        '<tr><td>Frequency</td><td><strong>915 MHz</strong></td></tr>' +
+        '<tr><td>Bandwidth</td><td>125 kHz</td></tr>' +
+        '<tr><td>Spreading factor</td><td>SF8</td></tr>' +
+        '<tr><td>Coding rate</td><td>4/5</td></tr>' +
+        '<tr><td>TX power</td><td>17 dBm (50 mW)</td></tr>' +
+        '</tbody></table>' +
+        '<p style="margin: 10px 0 0;">Unplug and replug the USB cable if the board doesn\'t appear ' +
+        'as "Personal Hopspot" within 10 seconds. Then set up the host with ' +
+        '<code>./setup.sh</code> from the CanMesh repo.</p>',
+        'success'
+      );
+
+      setButtonEnabled(true);
+
+    } catch (error) {
+      log('ERROR: ' + error.message, 'error');
+      showResult(
+        '<h3 style="color: #ff5555; margin: 0 0 8px;">✗ Flash failed</h3>' +
+        '<p style="margin: 0;">' + error.message + '</p>' +
+        '<p style="margin: 8px 0 0; font-size: 0.9em; color: var(--muted);">' +
+        'Unplug the board, wait 5 seconds, plug it back in, double-tap RST to ' +
+        'enter bootloader mode, and try again.</p>',
+        'error'
+      );
+      setButtonEnabled(true);
+    }
+  }
+
+  /**
+   * Enter bootloader mode by opening the serial port at 1200 baud and closing it.
+   * This triggers the Adafruit nRF52 bootloader's 1200-baud touch reset.
+   */
+  async function enterBootloaderMode(port) {
+    try {
+      await port.open({ baudRate: DFU_TOUCH_BAUD });
+      await sleep(SERIAL_PORT_OPEN_WAIT);
+      await port.close();
+    } catch (e) {
+      // Some browsers throw if the port disconnects during the touch — that's fine.
+      log('Note: port closed during touch reset (' + e.message + ')', 'info');
+    }
+    await sleep(TOUCH_RESET_WAIT);
+  }
+
+  // ─── Initialize ────────────────────────────────────────────────────────
+  checkBrowserSupport();
+  </script>
+</body>
+</html>

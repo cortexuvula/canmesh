@@ -1,0 +1,19 @@
+# Systemd service file for prnsd (CanMesh Reticulum daemon)
+# Install: cp this file to ~/.config/systemd/user/prnsd.service
+# Enable:  systemctl --user daemon-reload && systemctl --user enable --now prnsd
+# Logs:    journalctl --user -u prnsd -f
+
+[Unit]
+Description=CanMesh Reticulum daemon (prnsd)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/prnsd run
+Restart=on-failure
+RestartSec=5
+# Environment for Reticulum config
+Environment=RNS_CONFIG_DIR=%h/.reticulum
+
+[Install]
+WantedBy=default.target

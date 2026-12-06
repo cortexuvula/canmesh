@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CanMesh — a community Reticulum LoRa mesh network for Canada, running on the SenseCAP Solar Node P1 at 915 MHz.">
+  <meta property="og:title" content="CanMesh">
+  <meta property="og:description" content="A community Reticulum LoRa mesh network for Canada at 915 MHz.">
+  <meta property="og:url" content="https://canmesh.ca">
+  <meta property="og:type" content="website">
+  <title>CanMesh — Reticulum LoRa Mesh for Canada</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
+</head>
+<body>
+  <header>
+    <h1>CanMesh</h1>
+    <p class="tagline">Reticulum LoRa mesh networking for Canada — 915 MHz</p>
+  </header>
+
+  <nav>
+    <a href="/">Home</a>
+    <a href="/flash">Flash a board</a>
+    <a href="/agent">Set up with an agent</a>
+    <a href="/connect">Connect</a>
+    <a href="/docs">Docs</a>
+    <a href="https://github.com/cortexuvula/canmesh" target="_blank">GitHub ↗</a>
+  </nav>
+
+  <main>
+    <section id="hero">
+      <h2>A community mesh network for Canada</h2>
+      <p>
+        CanMesh runs <a href="https://reticulum.network/" target="_blank">Reticulum</a> —
+        an encrypted, identity-based mesh networking stack — over LoRa radio at the
+        <strong>915 MHz ISM band</strong> (North America). It is the Canadian counterpart
+        to <a href="https://wiki.scotmesh.net/" target="_blank">ScotMesh</a> (Scotland, 868 MHz).
+      </p>
+      <p>
+        The reference hardware is the <strong>Seeed SenseCAP Solar Node P1</strong>:
+        a solar-powered, weatherproof LoRa node that runs standalone as a hilltop relay
+        or backyard gateway. No Raspberry Pi needed — the board IS the node.
+      </p>
+      <div class="cta">
+        <a href="/flash" class="button">Flash a board →</a>
+        <a href="/connect" class="button secondary">Connect to the network →</a>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>What it does</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>📡 LoRa at 915 MHz</h3>
+          <p>Long-range encrypted mesh over the North American 915 MHz ISM band. No license required under ISED RSS-247.</p>
+        </div>
+        <div class="card">
+          <h3>🔋 Solar-powered</h3>
+          <p>The SenseCAP Solar Node P1 has a 5W panel and 4× 18650 batteries. It runs for weeks without sun and relays traffic even with no host computer.</p>
+        </div>
+        <div class="card">
+          <h3>🔒 End-to-end encrypted</h3>
+          <p>Every link is encrypted. Reticulum nodes cannot read the traffic they relay. No registration, no account, no company in the middle.</p>
+        </div>
+        <div class="card">
+          <h3>🌐 Standalone or bridged</h3>
+          <p>The board runs its own Reticulum identity. Connect it to a host via USB for internet bridging, or leave it on a hill as a relay.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="radio">
+      <h2>915 MHz radio profile</h2>
+      <p>Every radio on the mesh must match all five parameters exactly. A radio that differs on any one is not weakly connected — it is deaf, and nothing reports an error.</p>
+      <table>
+        <thead>
+          <tr><th>Parameter</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Frequency</td><td>915 MHz (915,000,000 Hz)</td></tr>
+          <tr><td>Bandwidth</td><td>125 kHz</td></tr>
+          <tr><td>Spreading factor</td><td>SF8</td></tr>
+          <tr><td>Coding rate</td><td>4/5</td></tr>
+          <tr><td>TX power</td><td>17 dBm (50 mW)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="hardware">
+      <h2>Hardware</h2>
+      <table>
+        <thead>
+          <tr><th>Spec</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Board</td><td>Seeed SenseCAP Solar Node P1</td></tr>
+          <tr><td>MCU</td><td>XIAO nRF52840 Plus</td></tr>
+          <tr><td>Radio</td><td>Wio-SX1262 (779–928 MHz)</td></tr>
+          <tr><td>Power</td><td>5W solar + 4× 18650 Li-ion</td></tr>
+          <tr><td>Enclosure</td><td>IPX6 weatherproof</td></tr>
+          <tr><td>Firmware</td><td>Hopspot (Prns) v0.3.8</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="how">
+      <h2>How it works</h2>
+      <pre>
+  ┌─────────────────────────────────────────────────┐
+  │  SenseCAP Solar Node P1 (solar + battery)        │
+  │  ┌───────────┐    ┌──────────┐    ┌───────────┐  │
+  │  │ nRF52840  │───▶│ SX1262   │───▶│ 915 MHz   │  │
+  │  │ Hopspot   │    │ Radio    │    │ LoRa ISM  │  │
+  │  └─────┬─────┘    └──────────┘    └───────────┘  │
+  │        │ USB-C (vendor-specific 1209:0001)       │
+  └────────┼────────────────────────────────────────┘
+           │
+  ┌────────┼────────────────────────────────────────┐
+  │  Host  │  prnsd (Reticulum daemon)              │
+  │        │  PrnsUsbAuto → Hopspot-LoRa (915 MHz)   │
+  │        │  Bridges LoRa to TCP, I2P, other RNS    │
+  └────────┴────────────────────────────────────────┘
+      </pre>
+      <p>The board runs its own Reticulum identity and routes traffic over LoRa at 915 MHz. <code>prnsd</code> on the host bridges it to the wider network. The board can also operate standalone (solar-powered, no host) as a relay.</p>
+    </section>
+
+    <section id="credits">
+      <h2>Credits</h2>
+      <p>
+        CanMesh is adapted from <a href="https://wiki.scotmesh.net/" target="_blank">ScotMesh</a> —
+        Scotland's community Reticulum network. Firmware by
+        <a href="https://github.com/ScotMesh" target="_blank">ScotMesh</a> (microReticulum, GPL-3.0) and
+        <a href="https://github.com/KenAKAFrosty/Prns" target="_blank">KenAKAFrosty</a> (Hopspot/Prns, Apache-2.0/MIT).
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>CanMesh — <a href="https://canmesh.ca">canmesh.ca</a> — community Reticulum LoRa mesh for Canada</p>
+  </footer>
+</body>
+</html>

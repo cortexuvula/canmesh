@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Set up a CanMesh node by handing a ready-made prompt to an AI agent — flashing, controller authorization, and host configuration at 915 MHz.">
+  <title>Set up with an agent — CanMesh</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
+  <style>
+    .prompt-wrap { display: flex; flex-direction: column; align-items: stretch; }
+    .prompt-wrap pre { max-height: 520px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #copy-button {
+      align-self: flex-end;
+      background: var(--accent); color: #fff; border: 0;
+      padding: 8px 18px; border-radius: 8px; font: inherit; font-weight: 600;
+      cursor: pointer; margin-bottom: 10px;
+    }
+    #copy-button:hover { background: var(--accent-hover); }
+    .note { color: var(--muted); font-size: 0.92em; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CanMesh</h1>
+    <p class="tagline">Reticulum LoRa mesh networking for Canada — 915 MHz</p>
+  </header>
+
+  <nav>
+    <a href="/">Home</a>
+    <a href="/flash">Flash a board</a>
+    <a href="/agent">Set up with an agent</a>
+    <a href="/connect">Connect</a>
+    <a href="/docs">Docs</a>
+    <a href="https://github.com/cortexuvula/canmesh" target="_blank">GitHub ↗</a>
+  </nav>
+
+  <main>
+    <section>
+      <h2>Let an AI agent do the setup</h2>
+      <p>
+        The host side of a CanMesh node is a handful of commands and a config edit — nothing you
+        need to type by hand. Copy the prompt below into an AI agent that can run shell commands
+        (Hermes, Claude Code, Codex, Cursor, or anything similar) and it will do the install,
+        write the Reticulum config, start the daemon and verify the result.
+      </p>
+      <p>
+        Two steps stay yours, because no CLI can reach a browser's WebSerial device picker: the
+        <a href="/flash">flash</a> and the one-time controller authorization. The prompt has the
+        agent stop and wait for you at both.
+      </p>
+    </section>
+
+    <section>
+      <h2>Before you paste</h2>
+      <table>
+        <tbody>
+          <tr><th>Host</th><td>Linux desktop — Arch, Debian, Ubuntu or similar. <code>prnsd</code> is Linux-only; macOS and Windows can still flash a board but the agent should stop and say so.</td></tr>
+          <tr><th>Browser</th><td>Desktop Chrome or Edge on that host, for WebSerial and WebUSB.</td></tr>
+          <tr><th>Hardware</th><td>SenseCAP Solar Node P1 or P1-Pro, a USB-C <em>data</em> cable, 4× 18650 Li-ion (button top, not NiMH).</td></tr>
+          <tr><th>Access</th><td>An agent with shell access and <code>sudo</code> for one udev rule. Passwordless sudo is easier; the prompt hands you the command if it isn't.</td></tr>
+        </tbody>
+      </table>
+      <p class="note">
+        Give the agent the canonical page address too — <code>https://canmesh.ca/agent</code> — so it
+        can re-read the instructions if the paste gets clipped.
+      </p>
+    </section>
+
+    <section>
+      <h2>The prompt</h2>
+      <div class="prompt-wrap">
+        <button id="copy-button" type="button">Copy prompt</button>
+<pre id="agent-prompt">You are setting up a CanMesh node: a Reticulum LoRa node on a Seeed SenseCAP Solar Node
+P1 running Hopspot (Prns) firmware at 915 MHz for Canada.
+
+Your job is the host side — install, Reticulum config, start, verification. Two browser steps belong
+to the human: flashing the board, and the one-time controller authorization. Both need desktop Chrome
+or Edge WebSerial/WebUSB, which no CLI can drive. Stop and hand off at each.
+
+Canonical instructions: https://canmesh.ca/agent — the flasher is
+https://canmesh.ca/flash. If they disagree with this prompt, the site wins.
+
+CHECK THE HOST FIRST - Linux (Arch, Debian, Ubuntu or similar), x86_64 or aarch64. -
+Desktop Chrome or Edge present. curl, tar, python3, sudo available. - On macOS or
+Windows: the flash still works, prnsd does not. Report that and stop.
+
+HARD RULES - Hopspot (Prns) firmware only. Never flash microReticulum/RNode on this
+board (missing USE_TINYUSB   in variant.h, so USB CDC never enumerates and rnodeconf
+cannot talk to it) and never the RAK4631   variant (starts at 0x26000 and corrupts the
+S140 7.3.0 softdevice at 0x1000-0x27000). - Radio is 915 MHz, 125 kHz, SF8, CR 4/5, 17
+dBm. The board configures itself — do NOT put
+frequency/bandwidth/spreadingfactor/codingrate/txpower on PrnsUsbAuto. - Exactly one
+PrnsUsbAuto stanza. It is a singleton that auto-discovers every connected board. - Back
+up ~/.reticulum/config before editing it, and merge into it. Never overwrite existing
+interfaces or an existing [reticulum] block. - Leave enable_transport = False unless the
+human says this node is a dedicated hilltop relay.   A transport node relays for others
+and needs an always-on site. - Be idempotent: check whether each step is already done
+before doing it. - Do not guess versions, paths or flags. Ask, or read
+https://canmesh.ca/agent again.
+
+STEPS
+1. Report host facts: distro, architecture, whether Chrome/Edge exists, whether prnsd is already
+   installed and its version (prnsd --version).
+
+2. Install prnsd 0.3.8 to ~/.local/bin:
+   https://github.com/KenAKAFrosty/Prns/releases/download/v0.3.8/prnsd-0.3.8-&lt;arch&gt;-unknown-linux-gnu.tar.gz
+   Use x86_64 or aarch64 for &lt;arch&gt;, matching uname -m. Extract, install, chmod +x, remove the
+   temp dir. Skip entirely if prnsd 0.3.8 is already installed.
+
+3. udev rule for board access — file /etc/udev/rules.d/99-hopspot.rules containing:
+   SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", MODE="0666"
+   then: sudo udevadm control --reload-rules && sudo udevadm trigger
+   If sudo is not passwordless, print that exact command and wait for the human to run it.
+
+4. Hand off the flash. First verify the served binary yourself:
+   curl -s https://canmesh.ca/firmware/application.bin | sha256sum
+   Expected: 5aa3c6015fc82cfbd6d80cb8ed4d6291537c7defb3cbd1bc48ac2895df58c633
+   Then ask the human to open https://canmesh.ca/flash in Chrome or Edge, connect the P1 by USB-C
+   data cable, double-tap RST (not PWR) to enter bootloader mode, and click Flash. Wait for them.
+
+5. After the flash, confirm the board enumerates as VID 1209 PID 0001 with product
+   "Personal Hopspot (SenseCAP Solar Node)". If it does not, ask them to unplug, wait five seconds
+   and plug it back in.
+
+6. Controller identity, then hand off the authorize:
+   prnsd id -g ~/.reticulum/hopspot-controller      # private key, stays on this host
+   prnsd id -i ~/.reticulum/hopspot-controller -x   # prints the public key
+   Ask the human to paste that public key into "Controller public key" at
+   https://reticulum.rs/flash/seeed-sensecap-solar-node-p1/ and click "Authorize controller over
+   USB", closing other apps using the board's USB port first. Without that grant the daemon cannot
+   manage the board's radio. Wait for them.
+
+7. Add the interface under [interfaces] in ~/.reticulum/config (create the file with [reticulum],
+   [logging] and [interfaces] sections if it does not exist):
+   [[Hopspot-LoRa]]
+     type = PrnsUsbAuto
+     interface_enabled = Yes
+
+8. Start the daemon: prnsd start --detach
+   Then: prnsd status
+
+9. Verify: prnsd status must show the Hopspot-LoRa interface, and prnsd path --table must run
+   clean. "Up" means a link partner is present. "Down" with non-zero traffic is the correct idle
+   state with no other node in range — say which one you actually saw, do not round it up to
+   success. Show the byte counters.
+
+10. Report: distro and arch, prnsd version installed, whether the udev rule is in place, the
+    board VID/PID you saw, the controller identity hash, the interface state and counters, and
+    anything you could not verify.
+
+STOP AND ASK WHEN - The board never enumerates, or the human's flash fails twice. -
+prnsd status still shows permission denied after the udev rule and a replug. - prnsd
+logs "did not answer the handshake". - The host is macOS or Windows, or
+~/.reticulum/config already has a Hopspot-LoRa stanza. - Anything in this prompt
+contradicts what the host actually reports.</pre>
+      </div>
+    </section>
+
+    <section>
+      <h2>Who does what</h2>
+      <table>
+        <thead>
+          <tr><th>Step</th><th>Agent</th><th>You</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Host checks, prnsd install, udev rule</td><td>✓</td><td>approves sudo</td></tr>
+          <tr><td>Binary SHA-256 check</td><td>✓</td><td></td></tr>
+          <tr><td>Flash the board</td><td>waits</td><td>✓ clicks Flash in Chrome/Edge</td></tr>
+          <tr><td>Board enumerates on USB</td><td>✓ verifies</td><td>replugs if needed</td></tr>
+          <tr><td>Controller identity and authorization</td><td>generates the key</td><td>✓ pastes it, approves in the browser</td></tr>
+          <tr><td>Reticulum config, start, verify</td><td>✓</td><td></td></tr>
+          <tr><td>Judgement call — leaf node or hilltop relay</td><td>asks</td><td>answers</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>What a good run ends with</h2>
+      <p>
+        A report naming your distro and architecture, <code>prnsd 0.3.8</code> installed, the udev
+        rule in place, the board seen as <code>1209:0001</code>, a controller identity hash, the
+        Hopspot-LoRa interface state with byte counters, and an explicit list of anything it could
+        not verify. If it ends with "should be working now" and no counters, ask it again.
+      </p>
+      <p>
+        From there the node is a leaf: it announces, it hears, it does not relay for others. Flip
+        <code>enable_transport = True</code> only when you commit the node to a always-on site and
+        want it carrying other people's traffic.
+      </p>
+    </section>
+
+    <section>
+      <h2>When things go wrong</h2>
+      <p>
+        <a href="/flash">The flasher page</a> carries the board-side troubleshooting — cable, browser,
+        bootloader, and the permission errors. <a href="/docs">Docs</a> has the radio profile,
+        the config reference and the systemd unit for a permanent install. If the agent gives up,
+        its transcript is worth keeping: the failure modes above are the whole list.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>CanMesh — <a href="https://canmesh.ca">canmesh.ca</a> — community Reticulum LoRa mesh for Canada</p>
+  </footer>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('copy-button');
+      const src = document.getElementById('agent-prompt');
+      btn.addEventListener('click', async function () {
+        const text = src.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = 'Copied ✓';
+        } catch (e) {
+          const range = document.createRange();
+          range.selectNodeContents(src);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          btn.textContent = 'Selected — press Ctrl/Cmd+C';
+        }
+        setTimeout(function () { btn.textContent = 'Copy prompt'; }, 2500);
+      });
+    })();
+  </script>
+</body>
+</html>
