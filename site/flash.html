@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Flash a SenseCAP Solar Node P1 with Hopspot firmware for CanMesh 915 MHz — directly in your browser.">
+  <meta name="description" content="Install Hopspot firmware on a SenseCAP Solar Node P1 or P1-Pro in your browser. Set and verify the CanMesh radio profile separately.">
   <title>Flash a board — CanMesh</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -136,11 +136,13 @@
     <section>
       <h2>Flash a SenseCAP Solar Node P1</h2>
       <p>
-        Flash your board with <strong>Hopspot (Prns) v0.3.8</strong> firmware directly from
-        your browser. No software to install — just plug in a USB-C data cable and click
-        the button below. The board will run as a standalone Reticulum LoRa transport node
-        at <span class="freq-badge">915 MHz</span>.
+        This flasher installs <strong>Hopspot (Prns) v0.3.8</strong> on a P1 or P1-Pro.
+        Using a Ratspeak handheld or an RNode? <a href="/connect#lora">Join over LoRa instead</a>.
       </p>
+      <p><strong>Before flashing:</strong> check that you have an authorized controller or can enroll one
+        that can <a href="/docs#p1-readback">set and read back the P1 radio profile</a>.
+        This page installs firmware only. It cannot select the CanMesh channel.
+        To <a href="/docs#p1-discovery">test this board as a relay</a>, you’ll need two separate messaging peers.</p>
       <p>
         <strong>Requires:</strong> Desktop Chrome or Edge (WebSerial API), a USB-C
         <em>data</em> cable (not charge-only), and a SenseCAP Solar Node P1 or P1-Pro.
@@ -180,8 +182,8 @@
           board over serial using the Nordic DFU protocol: an init packet with the
           firmware checksum, then the firmware data in 512-byte chunks.</li>
         <li><strong>Verify reboot</strong> — select the re-enumerated 1209:0001 Hopspot USB
-          device when prompted. Expected radio defaults are 915 MHz, SF8, 125 kHz,
-          CR 4/5, 17 dBm; these are not read back by this page. Verify on the host.</li>
+          device when prompted. This checks the USB connection only. A fresh P1 starts with
+          LoRa unconfigured. Previously saved settings may persist.</li>
       </ol>
       <p>Fallback: download the <a href="/firmware/prns-hopspot-0.3.8-seeed-sensecap-solar-node-p1-sensecap-solar-node-s140-7.3.0.uf2">UF2 firmware</a>
         and drag it onto the XIAO-BOOT drive after double-tapping RST. SHA-256:
@@ -190,26 +192,29 @@
 
     <section id="after-flash">
       <h2>After flashing — set up the host</h2>
+      <p>After controller authorization, use manual LoRa on the P1 to match
+        <strong>Ratspeak Americas / Medium Fast</strong>. Follow the
+        <a href="/docs#radio">P1 radio setup guide</a> before transmitting.
+        The host setup script does not set the radio.</p>
       <p class="note">
-        Rather not type it? <a href="/agent">Hand the setup to an AI agent instead</a> — that page
-        carries a ready-made prompt that does the install, config and verification, and stops for
-        the two browser steps only you can do.
+        On Linux, you can <a href="/agent">hand host setup to an AI agent</a>.
+        You still authorize the controller and check the radio settings.
       </p>
       <p>
         The board appears as <strong>"Personal Hopspot (SenseCAP Solar Node)"</strong> on
-        USB. Run the CanMesh setup script to install <code>prnsd</code> and configure the
+        USB. On Linux or macOS, run the CanMesh setup script to install <code>prnsd</code> and configure the
         Reticulum daemon:
       </p>
       <pre>git clone https://github.com/cortexuvula/canmesh.git
 cd canmesh
 ./setup.sh</pre>
       <p>
-        The script checks for the udev rule and the board first, installs <code>prnsd</code>,
-        backs up and merges a <code>PrnsUsbAuto</code> interface into your Reticulum config, then
-        stops for one human step: it generates a controller identity, prints the public key, and
-        waits for you to authorize that key on the board over USB. It exits without starting the
-        daemon if you have not confirmed. It prints the udev rule but does not install it — add it
-        yourself if it is missing.
+        The script checks or installs <code>prnsd</code>, checks for the Linux udev rule and detects the board,
+        then backs up the config before adding <code>PrnsUsbAuto</code> if needed. It prints the commands
+        to create a controller identity and display its public key. Reuse your existing identity if you have one.
+        Follow the <a href="/agent">authorization steps</a> and confirm only after the board has accepted the key.
+        Without confirmation, the script exits before starting the daemon. A controller grant alone does not
+        configure LoRa or confirm that the daemon uses that identity.
       </p>
     </section>
 
@@ -245,11 +250,18 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
           <tr><td>Application base</td><td>0x00027000</td></tr>
           <tr><td>Flash protocol</td><td>Nordic DFU serial (115200 baud)</td></tr>
           <tr><td>Firmware size</td><td>485,120 bytes (485 KB)</td></tr>
+        </tbody>
+      </table>
+      <h3>CanMesh target (not set by flashing)</h3>
+      <table>
+        <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+        <tbody>
           <tr><td>Frequency</td><td>915 MHz (915,000,000 Hz)</td></tr>
-          <tr><td>Bandwidth</td><td>125 kHz</td></tr>
-          <tr><td>Spreading factor</td><td>SF8</td></tr>
+          <tr><td>Bandwidth</td><td>250 kHz</td></tr>
+          <tr><td>Spreading factor</td><td>SF9</td></tr>
           <tr><td>Coding rate</td><td>4/5</td></tr>
-          <tr><td>TX power</td><td>17 dBm (50 mW)</td></tr>
+          <tr><td>Preamble</td><td>18 symbols</td></tr>
+          <tr><td>TX power</td><td>17 dBm in Ratspeak; <a href="/docs#regulatory">check permitted power</a></td></tr>
         </tbody>
       </table>
       <p class="note">
@@ -753,8 +765,8 @@ sudo udevadm control --reload-rules && sudo udevadm trigger</pre>
       awaitingVerification = false;
       observeUsb = false;
       document.getElementById('verify-button').hidden = true;
-      log('USB 1209:0001 detected. Expected radio defaults: 915 MHz, SF8, 125 kHz, CR 4/5, 17 dBm; verify on the host.', 'info');
-      showResult('Firmware transfer acknowledged and a 1209:0001 USB device detected. Radio defaults are expected, not observed; verify on the host.', 'success');
+      log('USB 1209:0001 detected. Use an authorized controller to set the CanMesh profile on the P1.', 'info');
+      showResult('Firmware transfer acknowledged and USB device detected. Radio settings were not checked. Follow the P1 radio setup guide below.', 'success');
     } catch (error) { showResult('USB verification failed: ' + error.message, 'error'); }
   }
   document.getElementById('flash-button').addEventListener('click', startFlash);

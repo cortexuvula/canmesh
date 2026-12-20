@@ -122,6 +122,9 @@ echo "Before starting, authorize this host's controller on the board."
 echo "If needed: $install_dir/prnsd id -g $config_dir/hopspot-controller"
 echo "Public key: $install_dir/prnsd id -i $config_dir/hopspot-controller -x"
 echo "Authorize the public key via https://reticulum.rs/flash/seeed-sensecap-solar-node-p1; keep the private key secret."
+echo "CanMesh (Ratspeak Americas / Medium Fast): 915 MHz, 250 kHz, SF9, CR 4/5, 18-symbol preamble."
+echo "This script does not set or verify the radio. Check permitted power before transmitting."
+echo "Use an authorized controller to check manual LoRa on the P1, not US915 Auto: https://canmesh.ca/docs#radio"
 printf 'Has this controller been authorized on the connected board? [y/N] '
 IFS= read -r answer || answer=
 case "$answer" in y|Y|yes|YES) ;; *) echo "Controller authorization not confirmed; not starting prnsd." >&2; exit 1 ;; esac

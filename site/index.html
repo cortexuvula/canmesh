@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="CanMesh — a community Reticulum LoRa mesh network for Canada, running on the SenseCAP Solar Node P1 at 915 MHz.">
+  <meta name="description" content="Join Canada's Reticulum mesh with a Ratspeak radio on Americas / Medium Fast at 915 MHz, or set up a SenseCAP Solar Node P1.">
   <meta property="og:title" content="CanMesh">
   <meta property="og:description" content="A community Reticulum LoRa mesh network for Canada at 915 MHz.">
   <meta property="og:url" content="https://canmesh.ca/">
@@ -41,13 +41,14 @@
         to <a href="https://wiki.scotmesh.net/" target="_blank">ScotMesh</a> (Scotland, 868 MHz).
       </p>
       <p>
-        The reference hardware is the <strong>Seeed SenseCAP Solar Node P1</strong>:
-        a solar-powered, weatherproof LoRa node that runs standalone as a hilltop relay
-        or backyard gateway. No Raspberry Pi needed — the board IS the node.
+        With a compatible RNode or a standalone Ratspeak handheld, keep the
+        <strong>Americas / Medium Fast</strong> defaults. You don’t need a solar node to join.
+        The <strong>Seeed SenseCAP Solar Node P1</strong> is a reference board for outdoor relays,
+        <a href="/docs#p1-discovery">not a second Ratspeak contact</a>.
       </p>
       <div class="cta">
-        <a href="/flash" class="button">Flash a board →</a>
-        <a href="/connect" class="button secondary">Connect to the network →</a>
+        <a href="/connect#lora" class="button">Join over LoRa →</a>
+        <a href="/flash" class="button secondary">Flash a SenseCAP P1 →</a>
       </div>
     </section>
 
@@ -56,11 +57,11 @@
       <div class="grid">
         <div class="card">
           <h3>📡 LoRa at 915 MHz</h3>
-          <p>Long-range encrypted mesh over the North American 915 MHz ISM band. The operator must verify the applicable certification and operating conditions; see <a href="/docs#regulatory">Canadian regulatory compliance</a>.</p>
+          <p>CanMesh uses the North American 915 MHz ISM band. Check your radio’s certification and the <a href="/docs#regulatory">Canadian operating conditions</a> before transmitting.</p>
         </div>
         <div class="card">
           <h3>🔋 Solar-powered</h3>
-          <p>The SenseCAP Solar Node P1 uses a 5W panel and 4× 18650 batteries. <a href="https://www.seeedstudio.com/SenseCAP-Solar-Node-P1-for-Meshtastic-LoRa-p-6425.html">P1 ships without batteries; P1-Pro includes them.</a> It can relay traffic without a host computer.</p>
+          <p>The SenseCAP Solar Node P1 uses a 5 W panel and four 18650 batteries. <a href="https://www.seeedstudio.com/SenseCAP-Solar-Node-P1-for-Meshtastic-LoRa-p-6425.html">The P1 ships without batteries; the P1-Pro includes them.</a> <a href="/docs#p1-discovery">Test the relay</a> before you rely on it outdoors.</p>
         </div>
         <div class="card">
           <h3>🔒 End-to-end encrypted</h3>
@@ -68,26 +69,32 @@
         </div>
         <div class="card">
           <h3>🌐 Standalone or bridged</h3>
-          <p>The board runs its own Reticulum identity. Connect it to a host via USB for internet bridging, or leave it on a hill as a relay.</p>
+          <p>The board has its own Reticulum identity. Test it as a standalone relay, or connect it via USB to a host configured to forward traffic between networks.</p>
         </div>
       </div>
     </section>
 
     <section id="radio">
       <h2>915 MHz radio profile</h2>
-      <p>Frequency, bandwidth, spreading factor and coding rate must be compatible for reception; transmit power need not match. These are target settings, not verified defaults: a fresh P1 starts with LoRa unconfigured (<a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/embedded/nrf52840/src/runtime/headless/mod.rs#L448-L460">Prns v0.3.8 headless/mod.rs:448–460</a>). Verify settings on the device.</p>
+      <p>Using <a href="/connect#lora">Ratspeak Core with an RNode or a standalone Ratspeak handheld</a>?
+        Choose <strong>Americas</strong> and keep <strong>Medium Fast</strong>.
+        Check any saved settings against the table. The preamble is the handheld default.</p>
       <table>
         <thead>
           <tr><th>Parameter</th><th>Value</th></tr>
         </thead>
         <tbody>
           <tr><td>Frequency</td><td>915 MHz (915,000,000 Hz)</td></tr>
-          <tr><td>Bandwidth</td><td>125 kHz</td></tr>
-          <tr><td>Spreading factor</td><td>SF8</td></tr>
+          <tr><td>Bandwidth</td><td>250 kHz</td></tr>
+          <tr><td>Spreading factor</td><td>SF9</td></tr>
           <tr><td>Coding rate</td><td>4/5</td></tr>
-          <tr><td>TX power</td><td>17 dBm (50 mW)</td></tr>
+          <tr><td>Preamble</td><td>18 symbols</td></tr>
+          <tr><td>TX power</td><td>17 dBm in Ratspeak, not required to match</td></tr>
         </tbody>
       </table>
+      <p>A fresh SenseCAP P1 starts with LoRa unconfigured. Use the
+        <a href="/docs#radio">manual P1 settings and migration guide</a> and check
+        <a href="/docs#regulatory">permitted power</a> before transmitting.</p>
     </section>
 
     <section id="hardware">
@@ -109,23 +116,13 @@
 
     <section id="how">
       <h2>How it works</h2>
-      <pre>
-  ┌─────────────────────────────────────────────────┐
-  │  SenseCAP Solar Node P1 (solar + battery)        │
-  │  ┌───────────┐    ┌──────────┐    ┌───────────┐  │
-  │  │ nRF52840  │───▶│ SX1262   │───▶│ 915 MHz   │  │
-  │  │ Hopspot   │    │ Radio    │    │ LoRa ISM  │  │
-  │  └─────┬─────┘    └──────────┘    └───────────┘  │
-  │        │ USB-C (vendor-specific 1209:0001)       │
-  └────────┼────────────────────────────────────────┘
-           │
-  ┌────────┼────────────────────────────────────────┐
-  │  Host  │  prnsd (Reticulum daemon)              │
-  │        │  PrnsUsbAuto → Hopspot-LoRa (915 MHz)   │
-  │        │  Bridges LoRa to TCP, I2P, other RNS    │
-  └────────┴────────────────────────────────────────┘
-      </pre>
-      <p>The board runs its own Reticulum identity and routes traffic over LoRa at 915 MHz. <code>prnsd</code> on the host bridges it to the wider network. The board can also operate standalone (solar-powered, no host) as a relay.</p>
+      <p><strong>Direct:</strong> Start with <a href="/connect#lora">two Ratspeak radios</a> in range of each other.
+        Exchange a message and a reply over LoRa. You don’t need a P1 or an internet connection.</p>
+      <p><strong>Relay:</strong> Set and <a href="/docs#p1-readback">verify the P1’s radio profile</a>.
+        Then <a href="/docs#p1-discovery">test it between the two radios</a> where they can’t reach each other directly.
+        If the test passes, you can use the P1 as a relay without a computer.</p>
+      <p><strong>Optional host:</strong> <code>PrnsUsbAuto</code> discovers the P1 over USB. It doesn’t set the radio profile.
+        To forward traffic between networks, the host needs a second working interface and transport mode enabled.</p>
     </section>
 
     <section id="credits">
