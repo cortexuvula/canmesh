@@ -47,9 +47,9 @@
         write the Reticulum config, start the daemon and verify the result.
       </p>
       <p>
-        Two steps stay yours, because no CLI can reach a browser's WebSerial device picker: the
-        <a href="/flash">flash</a> and the one-time controller authorization. The prompt has the
-        agent stop and wait for you at both.
+        If you use Ratspeak without a P1, <a href="/connect#lora">skip this setup</a>.
+        For a P1, first check that your controller can <a href="/docs#p1-readback">set and verify the radio profile</a>.
+        You handle the <a href="/flash">P1 flash</a> if needed and the one-time controller authorization in your browser.
       </p>
     </section>
 
@@ -60,7 +60,7 @@
           <tr><th>Host</th><td>Linux desktop — Arch, Debian, Ubuntu or similar — for this walkthrough. <code>prnsd</code> publishes Linux, macOS and Windows builds; this walkthrough does not cover macOS or Windows host setup.</td></tr>
           <tr><th>Browser</th><td>Desktop Chrome or Edge on that host, for WebSerial and WebUSB.</td></tr>
           <tr><th>Hardware</th><td>SenseCAP Solar Node P1 or P1-Pro, a USB-C <em>data</em> cable, 4× 18650 Li-ion (button top, not NiMH).</td></tr>
-          <tr><th>Access</th><td>An agent with shell access and <code>sudo</code> for one udev rule. Passwordless sudo is easier; the prompt hands you the command if it isn't.</td></tr>
+          <tr><th>Access</th><td>An agent with shell access. Review and run the <code>sudo</code> command yourself if the udev rule is missing.</td></tr>
         </tbody>
       </table>
       <p class="note">
@@ -85,15 +85,21 @@ CHECK THE HOST FIRST
 - This walkthrough is for Linux x86_64 or aarch64. prnsd also publishes macOS and Windows builds,
   but this walkthrough does not cover their host setup. Stop on a non-Linux host.
 - Check for desktop Chrome or Edge, git, curl, tar, sha256sum, awk, and sudo access.
+- Before flashing, confirm the operator has a Prns Remote Control client that can set and read
+  the P1 LoRa profile. The USB enrollment page alone cannot do that: https://canmesh.ca/docs#p1-readback
 - Stop if a required prerequisite is missing.
 
 HARD RULES
 - Use Hopspot (Prns) firmware, not microReticulum/RNode or the RAK4631 variant.
-- The intended profile is 915 MHz, 125 kHz, SF8, CR 4/5, 17 dBm; it is not verified by
-  these host commands. Do not put radio parameters on PrnsUsbAuto.
+- CanMesh matches Ratspeak Americas / Medium Fast: 915 MHz, 250 kHz, SF9, CR 4/5,
+  18-symbol preamble. The preset's 17 dBm is not required or automatically permitted.
+  Check the board and antenna's operating conditions before transmitting.
+- Use an authorized controller for manual LoRa on the P1, not US915 Auto. Ask before
+  changing settings. Do not put radio parameters on PrnsUsbAuto.
 - Use exactly one PrnsUsbAuto stanza; it discovers connected boards.
 - Back up existing ~/.reticulum/config before editing; preserve existing sections and interfaces.
-- Leave enable_transport = False unless the human explicitly wants a dedicated relay.
+- Leave enable_transport = False on a new host. Preserve the existing host setting on upgrades.
+  Ask before changing it. This setting does not control a standalone P1.
 - Be idempotent: reuse existing identities and compatible configuration; do not duplicate them.
 - Stop on failed commands or human steps. Do not guess versions, paths, flags, or hardware results.
 
@@ -133,7 +139,8 @@ STEPS
    echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/99-hopspot.rules &amp;&amp; sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger
    uaccess depends on the active local session; headless hosts may need additional permissions.
 
-4. Before handing off the flash, fetch and verify both served files. Stop if either fails:
+4. If the intended P1 already runs Hopspot v0.3.8, skip to step 5. Do not reflash just to retune.
+   Otherwise, obtain permission to flash and verify both served files. Stop if either check fails:
    (
      set -eu
      work=$(mktemp -d)
@@ -159,6 +166,9 @@ STEPS
    other apps using the USB port first. Wait for explicit confirmation. The controller identity
    file is neither auto-discovered by setup.sh nor configured as the daemon identity; the grant
    alone does not prove daemon integration or a successful handshake. Verify independently.
+   Have the operator confirm the board identity and check its LoRa interface with that controller:
+   https://canmesh.ca/docs#radio. Record the old profile before any approved change. If the
+   controller cannot read the saved profile, report it as unverified. Do not guess from status.
 
 7. Review existing ~/.reticulum/config, then merge configuration without duplicating an existing
    PrnsUsbAuto stanza. From the clone, after the prerequisites and authorization, run:
@@ -172,8 +182,12 @@ STEPS
    ~/.local/bin/prnsd status
    ~/.local/bin/prnsd path --table
    ~/.local/bin/prnsd logs
-   An empty path table may mean no peers were observed. Radio parameters and controller integration
-   remain unverified without a supported board-side readback or hardware evidence.
+   An empty path table may mean no peers were observed. A fresh P1 has no LoRa profile;
+   saved profiles can persist. Ask the operator to check the board settings after restart.
+   Report radio settings and controller integration as unverified without direct evidence.
+   Verify two-way LoRa traffic without other paths before claiming interoperability.
+   Ratspeak drops the P1's own unstamped node page announce by default. To check relaying,
+   use two Ratspeak peers and the P1 as a third node: https://canmesh.ca/docs#p1-discovery
 
 10. Report distro, architecture, installed version, udev rule, USB VID/PID, controller identity
     hash (never the private key), authorization confirmation, interface state and counters, path
@@ -200,7 +214,8 @@ STOP AND ASK WHEN
           <tr><td>Board enumerates on USB</td><td>✓ verifies</td><td>replugs if needed</td></tr>
           <tr><td>Controller identity and authorization</td><td>generates the key</td><td>✓ pastes it, approves in the browser</td></tr>
           <tr><td>Reticulum config, start, verify</td><td>✓</td><td></td></tr>
-          <tr><td>Judgement call — leaf node or hilltop relay</td><td>asks</td><td>answers</td></tr>
+          <tr><td><a href="/docs#radio">P1 radio profile</a></td><td>checks the reported values</td><td>sets and reads back the profile with an authorized controller</td></tr>
+          <tr><td>Should the host forward traffic?</td><td>asks</td><td>answers</td></tr>
         </tbody>
       </table>
     </section>
@@ -214,9 +229,9 @@ STOP AND ASK WHEN
         not verify. If it ends with "should be working now" and no counters, ask it again.
       </p>
       <p>
-        With transport disabled, the node is configured as a leaf, not a relay. Flip
-        <code>enable_transport = True</code> only when you commit the node to an always-on site and
-        want it carrying other people's traffic.
+        Set <code>enable_transport = True</code> only if you want an always-on host to forward traffic
+        between its interfaces. This does not control a standalone P1.
+        <a href="/docs#p1-discovery">Test the P1 relay separately</a> with two Ratspeak peers.
       </p>
     </section>
 

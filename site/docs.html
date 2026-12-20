@@ -32,24 +32,105 @@
 
     <section>
       <h3>Quick start</h3>
-      <p>Follow the <a href="/agent">canonical setup sequence</a>: install <code>prnsd</code> and prepare USB access, use the <a href="/flash">CanMesh flasher</a>, confirm USB <code>1209:0001</code>, authorize the host controller, then configure, start and verify the daemon. The authorization page at reticulum.rs is a separate browser step.</p>
-      <p>After setup, see <a href="/connect">connection options</a> and use a Reticulum messaging app.</p>
+      <p><strong>Ratspeak:</strong> use the <a href="/connect#lora">Ratspeak Core + RNode or standalone handheld instructions</a>.
+        You do not need a P1 or <code>prnsd</code> for either path.</p>
+      <p><strong>SenseCAP P1:</strong> first check that your controller can
+        <a href="#p1-readback">set and read the radio profile</a>. Prepare USB access and install
+        <code>prnsd</code> with the <a href="/agent">Linux host guide</a>. If needed, <a href="/flash">install Hopspot</a>.
+        Confirm USB <code>1209:0001</code>, authorize the controller at reticulum.rs and
+        <a href="#radio">configure the radio separately</a>. Then check the daemon and test the link.</p>
     </section>
 
-    <section>
+    <section id="radio">
       <h3>915 MHz radio profile</h3>
+      <p>CanMesh uses the same frequency and modulation as
+        <a href="https://github.com/ratspeak/ratspeak-core/blob/f55aa6a802d981b17b7cf4f6e57d90cd906e8d3c/crates/ratspeak-common/src/radio.rs#L346-L358">Ratspeak Core 1.0.1</a>
+        with an RNode and <a href="https://github.com/ratspeak/ratspeak-handheld/blob/b3622814245cc1c5e86c8927ebecba34f9681e15/src/boards/cardputer/config/BoardConfig.h#L89-L95">Ratspeak Handheld 2.4.0 on Cardputer</a>
+        in Standalone mode. Choose <strong>Americas</strong> for the frequency and <a href="https://github.com/ratspeak/ratspeak-handheld/blob/b3622814245cc1c5e86c8927ebecba34f9681e15/src/core/radio/RadioPresets.h#L20">Medium Fast</a>
+        for the modulation. Check both if you have saved settings. The preamble shown is the handheld default, not an RNode config field.</p>
       <table>
         <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
         <tbody>
           <tr><td>Frequency</td><td>915 MHz (915,000,000 Hz)</td></tr>
-          <tr><td>Bandwidth</td><td>125 kHz</td></tr>
-          <tr><td>Spreading factor</td><td>SF8</td></tr>
+          <tr><td>Bandwidth</td><td>250 kHz</td></tr>
+          <tr><td>Spreading factor</td><td>SF9</td></tr>
           <tr><td>Coding rate</td><td>4/5</td></tr>
-          <tr><td>TX power</td><td>17 dBm (50 mW)</td></tr>
+          <tr><td>Preamble</td><td>18 symbols</td></tr>
+          <tr><td>TX power</td><td>17 dBm in the preset; verify permitted power for your radio and antenna</td></tr>
         </tbody>
       </table>
-      <p>These are CanMesh target settings, not guaranteed firmware defaults. A fresh P1 starts with LoRa unconfigured; saved profiles may persist. See Prns v0.3.8 <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/embedded/nrf52840/src/runtime/headless/mod.rs#L448-L460">runtime headless/mod.rs:448–460</a> and <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/README.md#L162">README.md:162</a>. Verify the settings on the device.</p>
-      <p id="regulatory">The operator is responsible for checking the applicable certification and operating conditions. <a href="https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-247-digital-transmission-systems-dtss-frequency-hopping-systems-fhss-and-licence-exempt-local#s6.3.1">RSS-247 §6.3.1</a> requires at least 500 kHz measured 6 dB bandwidth for DTS; a 125 kHz setting does not establish eligibility for that path or its power limits. <a href="https://www.ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-210-licence-exempt-radio-apparatus-category-i-equipment#sB.10">RSS-210 §B.10 and Table B2</a> offer a conditional alternative: 50 mV/m fundamental at 3 m (CISPR quasi-peak) and 0.5 mV/m harmonics at 3 m, subject to its other measurement and emission conditions. These are not universal transmitter-power settings; compliance requires measurement and verification. <a href="https://www.ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-210-licence-exempt-radio-apparatus-category-i-equipment#s3">RSS-210 §§3–4</a> requires Category I certification but exempts covered equipment from licensing; personal use alone is not a certification exemption. <a href="https://ised-isde.canada.ca/site/certification-engineering-bureau/en/common-questions-and-answers">ISED's certification FAQ</a> exempts Category I equipment used solely for research and development, experimentation, demonstration or assessment of marketability from certification and labelling, but a developmental licence may be required. <a href="https://laws-lois.justice.gc.ca/eng/regulations/sor-96-484/page-2.html">Radiocommunication Regulations §22(2)</a> addresses modifications affecting certified parameters. No device-specific compliance or certification has been established here.</p>
+      <h3>Set up a SenseCAP P1 or P1-Pro</h3>
+      <p>A <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/README.md#L168-L170">fresh Hopspot v0.3.8 installation</a>
+        starts with LoRa unconfigured. Flashing the board and authorizing the controller do not set the channel.</p>
+      <p><strong>Check your controller first.</strong> You need a Prns Remote Control client that can both write and
+        read the LoRa profile. CanMesh does not include that client. The
+        <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/headless/examples/controller.rs#L32-L61">upstream lab example</a>
+        has a configuration query but no radio setter. If you only have that example or the USB authorization page,
+        stop here. You can still <a href="/connect#lora">join with a Ratspeak radio</a>.</p>
+      <ol>
+        <li>In an <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/README.md#L233-L247">authorized controller</a>,
+          verify the board against the public key returned during USB enrollment. Select its LoRa interface and record
+          the existing profile before changing it. Keep a local way to reach the board if retuning breaks the radio link.</li>
+        <li>Use manual LoRa, not <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/prns-core/src/interfaces/subghz/regions/us915/mod.rs#L22-L31">US915 Auto</a>:
+          it uses 921.5 MHz, 500 kHz and SF7.</li>
+        <li>Set the centre frequency to <strong>915.000 MHz</strong>. Use
+          <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/prns-core/src/interfaces/lora/profile.rs#L147-L151">MediumFast</a>
+          for the modulation if available, or enter the table values manually. Check the preamble separately.</li>
+        <li>Check <a href="#regulatory">operating conditions</a> before enabling transmission. Power need not match.
+          Save the profile, restart the board and read the settings back. A USB connection alone does not confirm them.</li>
+      </ol>
+      <details id="p1-readback" open>
+        <summary>Required controller operations and P1 readback example (Prns v0.3.8)</summary>
+        <p>A controller needs Prns Remote Control support for
+          <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/prns-runtime/impls/tokio/src/runtime/node_facade/remote_control/connection.rs#L328-L338"><code>SetInterfaceLoRaProfile</code></a> to change the profile and
+          <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/prns-runtime/impls/tokio/src/runtime/node_facade/remote_control/connection.rs#L423-L433"><code>InventoryInterfaceConfig</code></a> to read it back.
+          These are API operations, not shell commands. The USB authorization page does not do this step.</p>
+        <p>For example, a US915 manual profile at the preset's reference power reads
+          <code>L,0,915000,9,2,5,17,18</code>. In this
+          <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/prns-core/src/interfaces/lora/profile.rs#L302-L325">compact format</a>,
+          <code>L</code> means LoRa and <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/prns-core/src/interfaces/lora/profile.rs#L376-L380"><code>0</code> identifies the US915 region</a>, not Auto mode.
+          <code>915000</code> is in kHz, <code>9</code> is SF9, <code>2</code> means 250 kHz, and <code>5</code> means 4/5.
+          The last two values are power in dBm (which can differ) and preamble symbols. Do not paste this into your host config.</p>
+        <p>If the controller cannot read the profile or reports only
+          <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/core/src/remote_control_inventory.rs#L177-L183"><code>LoRa</code></a>,
+          the settings are unverified. Do not assume a channel from the USB connection or a running daemon.</p>
+      </details>
+      <h3 id="migration">Moving from 125 kHz / SF8</h3>
+      <p>The old and new profiles cannot hear each other directly. Arrange a changeover with nearby operators and record
+        your current settings. Start with <a href="/connect#lora">two Ratspeak radios</a> in direct range.
+        With all other paths disabled, confirm fresh Reticulum announces in both directions. Exchange an LXMF
+        message and reply before moving relays. If the test fails, restore both previous profiles.
+        <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/README.md#L162">Saved settings can persist</a>;
+        changing the profile does not require a firmware update.</p>
+      <h4 id="p1-discovery">Testing a P1 relay</h4>
+      <p><strong>Test the P1 as a third node.</strong> First confirm the two Ratspeak peers can message each other directly.</p>
+      <ol>
+        <li>Move the peers out of direct range but keep both within range of the P1. Exclude other routes.
+          With the P1 off, confirm neither peer receives a fresh announce from the other.</li>
+        <li>Turn the P1 on and announce again from both peers. Allow time for the old direct path to expire.
+          Check for a fresh two-hop LoRa path through the P1 in both directions, then exchange a new message and reply.
+          A cached contact or a queued message from the first test does not count.</li>
+        <li>If you cannot confirm the path, leave forwarding unverified. Stop the rollout and restore the previous
+          profiles, including an unconfigured P1 if applicable. Restore other network connections after testing.</li>
+      </ol>
+      <p><strong>Why the P1 may be invisible:</strong> a Reticulum stamp is a proof of work, separate from the
+        sender’s signature. Hopspot v0.3.8 sends its own <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/embedded/nrf52840/src/boards/sensecap_solar_node/mod.rs#L33-L35">node name</a> in a
+        <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/prns-core/src/routing/announce/mod.rs#L303-L332">signed but unstamped announce</a>.
+        <a href="https://github.com/ratspeak/ratspeak-core/blob/f55aa6a802d981b17b7cf4f6e57d90cd906e8d3c/crates/ratspeak-runtime/src/state.rs#L5116-L5125">Core 1.0.1</a> and <a href="https://github.com/ratspeak/rsReticulumLite/blob/a46cdc956a1c4f99480ff5ff145aae8c8ec25ee6/src/transport.rs#L1826-L1835">Handheld 2.4.0</a> enforce stamps by default.
+        Their transports <a href="https://github.com/ratspeak/rsReticulum/blob/0b7c207b8b5b0f2430f6d85d5ba90766b712b798/crates/rns-transport/src/actor/inbound.rs#L678-L711">reject unstamped announces</a> even if the radios match.
+        That does not tell you whether the P1 can forward another peer’s stamped traffic.</p>
+      <p>For a separate receive check with a compatible monitor, Hopspot v0.3.8 schedules a
+        <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/README.md#L168-L170">node page announce about 15 seconds after boot, then every six hours</a>.
+        Have the receiving radio ready before restarting a configured board.
+        The board <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/embedded/nrf52840/src/runtime/headless/node_page_announce.rs#L14-L29">announces on all interfaces</a>,
+        so seeing it over USB alone does not count. Check the receiving interface and timestamp on each end.
+        If you cannot observe both directions over LoRa, leave the link unverified.</p>
+      <p>The P1 advertises a <a href="https://github.com/KenAKAFrosty/Prns/blob/f4d5dcb8ffaaa0b87e96974c4cd8676b11c7a82a/personal-hopspot/core/src/node_pages.rs#L12-L13">NomadNet page (<code>nomadnetwork.node</code>)</a>.
+        The <a href="https://github.com/ratspeak/ratspeak-handheld/blob/b3622814245cc1c5e86c8927ebecba34f9681e15/src/boards/cardputer/main.cpp#L737-L743">Cardputer peer list</a>
+        only shows messaging announces (<code>lxmf.delivery</code>). An empty list alone is not a failed radio test.
+        A monitor must be able to show unstamped node pages. Receiving one only confirms that direction.</p>
+      <h3>Canadian operating conditions</h3>
+      <p id="regulatory">The operator is responsible for checking the applicable certification and operating conditions. <a href="https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-247-digital-transmission-systems-dtss-frequency-hopping-systems-fhss-and-licence-exempt-local#s6.3.1">RSS-247 §6.3.1</a> requires at least 500 kHz measured 6 dB bandwidth for DTS; the 250 kHz CanMesh setting does not establish eligibility for that path or its power limits. <a href="https://www.ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-210-licence-exempt-radio-apparatus-category-i-equipment#sB.10">RSS-210 §B.10 and Table B2</a> offer a conditional alternative: 50 mV/m fundamental at 3 m (CISPR quasi-peak) and 0.5 mV/m harmonics at 3 m, subject to its other measurement and emission conditions. These are not universal transmitter-power settings; compliance requires measurement and verification. <a href="https://www.ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-210-licence-exempt-radio-apparatus-category-i-equipment#s3">RSS-210 §§3–4</a> requires Category I certification but exempts covered equipment from licensing; personal use alone is not a certification exemption. <a href="https://ised-isde.canada.ca/site/certification-engineering-bureau/en/common-questions-and-answers">ISED's certification FAQ</a> exempts Category I equipment used solely for research and development, experimentation, demonstration or assessment of marketability from certification and labelling, but a developmental licence may be required. <a href="https://laws-lois.justice.gc.ca/eng/regulations/sor-96-484/page-2.html">Radiocommunication Regulations §22(2)</a> addresses modifications affecting certified parameters. No device-specific compliance or certification has been established here.</p>
     </section>
 
     <section>
@@ -64,8 +145,9 @@
         are configured on the board itself, not via config flags.
       </p>
       <p>
-        To relay traffic for other nodes (hilltop relay), set
-        <code>enable_transport = True</code> in <code>[reticulum]</code>.
+        To make the <strong>host</strong> forward traffic between its interfaces, set
+        <code>enable_transport = True</code> in <code>[reticulum]</code> on a suitable always-on host.
+        This does not configure a standalone P1.
       </p>
     </section>
 
@@ -98,9 +180,9 @@ systemctl --user enable --now prnsd</pre>
         the USB CDC interface. <code>rnodeconf</code> cannot communicate with the board.
       </p>
       <p>
-        Hopspot (Prns) uses a vendor-specific USB protocol that works correctly.
-        It also runs the full Reticulum stack on the board — the node can operate
-        standalone (solar-powered, no host) as a relay.
+        Hopspot (Prns) uses a vendor-specific USB protocol and runs Reticulum on the P1 itself.
+        If the P1 passes the <a href="#p1-discovery">three-node relay test</a>, you can run it on solar power
+        without a host computer.
       </p>
     </section>
 

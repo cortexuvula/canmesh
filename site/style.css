@@ -62,6 +62,13 @@ nav a {
 
 nav a:hover { color: var(--text); }
 
+main { overflow-wrap: anywhere; }
+main :is(th, td:first-child) { overflow-wrap: normal; }
+main ol { padding-inline-start: 1.5em; margin-bottom: 14px; }
+main ol > li + li { margin-top: 8px; }
+details { margin-bottom: 18px; }
+summary { cursor: pointer; color: var(--link); }
+details[open] summary { margin-bottom: 10px; }
 section { margin-bottom: 50px; }
 
 h2 {

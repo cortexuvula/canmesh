@@ -32,13 +32,40 @@
     </section>
 
     <section>
-      <h3>LoRa (915 MHz)</h3>
+      <h3 id="lora">Join over LoRa</h3>
+      <p>Already using Ratspeak with a compatible radio? Skip the P1 flasher. Check the
+        <a href="/docs#regulatory">operating conditions</a> for your radio and antenna before connecting.</p>
+      <p><strong>Ratspeak Core with an RNode:</strong> you need a compatible 915 MHz radio as well as the app.</p>
+      <ol>
+        <li>Open <strong>Network → Radio</strong> in <a href="https://ratspeak.org/download.html">Ratspeak Core</a>.
+          Turn Radio on. In <strong>Set up a radio</strong>, choose how the RNode is connected, select it and choose <strong>Next</strong>.</li>
+        <li>Keep <strong>Americas (915 MHz)</strong> and <strong>Medium Fast</strong>, then choose <strong>Connect radio</strong>.
+          If you’ve used this radio before, check the saved frequency and preset.</li>
+        <li>Open <a href="https://docs.ratspeak.org/docs/getting-started/your-first-session">Ratspeak</a> for messages.</li>
+      </ol>
       <p>
-        Follow the <a href="/agent">setup sequence</a> for a SenseCAP Solar Node P1 with Hopspot firmware. Other compatible LoRa nodes within range can discover each other through Reticulum announces.
+        <strong>Ratspeak Handheld 2.4.0:</strong> in Standalone mode, choose <strong>Americas</strong>
+        and keep <strong>Medium Fast</strong>. On a Cardputer, check Settings → LoRa if you previously saved a custom profile.
+        In RNode mode, follow the host instructions above instead. A Cardputer running Meshtastic
+        needs different firmware to use Reticulum. Changing its frequency alone won’t work.
       </p>
       <p>
-        Use the <a href="/#radio">915 MHz profile</a> and verify the radio settings; flashing alone does not confirm them.
+        <strong>SenseCAP P1 / P1-Pro:</strong> check <a href="/docs#p1-readback">controller support</a> before
+        <a href="/agent">setting up Hopspot</a>. Use an authorized controller to set manual LoRa.
+        Neither flashing nor US915 Auto selects the CanMesh profile.
       </p>
+      <p><strong>Check both radios:</strong> 915 MHz, 250 kHz, SF9, CR 4/5.
+        The handheld preset uses an 18-symbol preamble.
+        See the <a href="/docs#radio">radio settings</a>. If you already run a CanMesh node,
+        <a href="/docs#migration">coordinate the change with your peers</a> before retuning.</p>
+      <p><strong>Test with two Ratspeak radios</strong> in direct range. Turn off other network paths but keep each
+        host connected to its RNode. Choose <strong>Network → Announce</strong> in Ratspeak Core or press
+        <a href="https://github.com/ratspeak/ratspeak-handheld/blob/b3622814245cc1c5e86c8927ebecba34f9681e15/src/ui/canvas/screens/HomeScreen.cpp#L29-L37">Enter on the standalone Cardputer’s home screen</a>.
+        Have the other operator announce too. Check for fresh reception over LoRa in each direction.
+        Send a short message and ask for a reply.</p>
+      <p><strong>A P1 is not a second Ratspeak contact.</strong> With Hopspot v0.3.8, its own node page announce is
+        unstamped. Default Ratspeak receivers drop it before it can reach the peer list.
+        <a href="/docs#p1-discovery">How to test a P1 relay separately</a>.</p>
     </section>
 
     <section>
@@ -75,6 +102,7 @@
           <tr><th>App</th><th>Platforms</th><th>Use</th></tr>
         </thead>
         <tbody>
+          <tr><td><a href="https://ratspeak.org/download.html">Ratspeak + Ratspeak Core</a></td><td>Windows, macOS, Linux, Android</td><td>LXMF messaging via Core</td></tr>
           <tr><td><a href="https://meshchatx.com/" target="_blank">MeshChatX</a></td><td>Win, macOS, Linux, Android</td><td>Messaging, files, voice, pages</td></tr>
           <tr><td><a href="https://github.com/markqvist/Sideband/releases" target="_blank">Sideband</a></td><td>Android, Win, macOS, Linux</td><td>LXMF messaging</td></tr>
           <tr><td><a href="https://github.com/markqvist/NomadNet" target="_blank">Nomad Network</a></td><td>Linux, macOS</td><td>Pages, chat, files</td></tr>
@@ -84,7 +112,8 @@
 
     <section>
       <h2>After connecting</h2>
-      <p>Check the interface and discovered paths with <code>prnsd</code>:</p>
+      <p>On a Hopspot host, check the interface and discovered paths with <code>prnsd</code>.
+        These commands are not needed for Ratspeak Core or a standalone handheld.</p>
       <pre>~/.local/bin/prnsd status
 ~/.local/bin/prnsd path --table</pre>
     </section>

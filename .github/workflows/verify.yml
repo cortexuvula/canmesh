@@ -16,8 +16,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - name: Check firmware, site root, markup and local links
+      - name: Check radio profile, firmware, site root, markup and local links
         run: |
+          python3 tests/test_radio_profile.py
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
